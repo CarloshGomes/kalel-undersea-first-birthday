@@ -162,6 +162,34 @@ button:focus-visible {
   justify-content: space-between;
 }
 
+/* Sound on/off — sits over the sea page, top-right */
+.sound-toggle {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  z-index: 30;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid oklch(0.82 0.05 215 / 0.85);
+  background: oklch(1 0 0 / 0.78);
+  color: var(--ribbon-ink);
+  box-shadow: 0 3px 10px oklch(0.5 0.04 215 / 0.16);
+  backdrop-filter: blur(4px);
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.sound-toggle:hover {
+  transform: scale(1.07);
+  background: oklch(1 0 0 / 0.95);
+}
+
+.sound-toggle:active {
+  transform: scale(0.95);
+}
+
 /* Sunlit underwater rays & rising bubbles */
 .ocean-backdrop {
   position: absolute;
@@ -175,15 +203,17 @@ button:focus-visible {
   position: absolute;
   top: -12%;
   width: 28%;
-  height: 78%;
+  height: 84%;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(218, 243, 253, 0.32) 48%,
+    rgba(255, 251, 230, 0.95) 0%,
+    rgba(215, 243, 253, 0.5) 45%,
+    rgba(255, 255, 255, 0.12) 78%,
     rgba(255, 255, 255, 0) 100%
   );
   transform-origin: top center;
-  filter: blur(6px);
+  filter: blur(5px);
+  mix-blend-mode: soft-light;
   animation: sunray-sway 9s ease-in-out infinite;
 }
 
@@ -763,7 +793,9 @@ button:focus-visible {
 .action-tile:hover .action-circle {
   box-shadow:
     inset 0 0 0 2.5px #ffffff,
-    0 8px 18px oklch(0.55 0.09 216 / 0.38);
+    0 8px 18px oklch(0.55 0.09 216 / 0.38),
+    0 0 22px oklch(0.85 0.09 205 / 0.55);
+  filter: brightness(1.06);
 }
 
 /* Childlike animated SVG parts inside the 3 action buttons */
@@ -924,6 +956,7 @@ button:focus-visible {
 /* Footer below card */
 .page-footer {
   margin-top: 18px;
+  padding-bottom: env(safe-area-inset-bottom);
   width: 100%;
   max-width: 430px;
   text-align: center;
@@ -1289,11 +1322,11 @@ button:focus-visible {
 @keyframes sunray-sway {
   0%,
   100% {
-    opacity: 0.55;
+    opacity: 0.72;
     transform: rotate(8deg) scaleX(1);
   }
   50% {
-    opacity: 0.85;
+    opacity: 1;
     transform: rotate(-4deg) scaleX(1.08);
   }
 }

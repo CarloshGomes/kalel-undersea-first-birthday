@@ -12,6 +12,8 @@ import {
   Share2,
   Sparkles,
   UserPlus,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -38,8 +40,7 @@ export const Route = createFileRoute("/")({
       { title: "Kalel · 1 aninho · 21 de janeiro de 2027" },
       {
         name: "description",
-        content:
-          "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
+        content: "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
       },
       { property: "og:title", content: "Kalel · 1 aninho · 21 de janeiro de 2027" },
       {
@@ -47,11 +48,12 @@ export const Route = createFileRoute("/")({
         content: "O fundo do mar está em festa! Venha comemorar comigo em 21/01/2027, às 19h30.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/og-kalel.png" },
+      { property: "og:image", content: "/og-kalel.jpg" },
+      { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "/og-kalel.png" },
+      { name: "twitter:image", content: "/og-kalel.jpg" },
     ],
   }),
   component: InvitationPage,
@@ -183,13 +185,24 @@ function getCountdownLabel(now: Date): string {
 
 // Gentle Web Audio API celesta/music-box melody for optional ambient ocean sound.
 const MELODY_NOTES_HZ = [
-  523.25, 659.25, 783.99, 987.77, 880.0, 783.99, 659.25, 587.33,
-  698.46, 880.0, 783.99, 659.25, 587.33, 523.25,
+  523.25, 659.25, 783.99, 987.77, 880.0, 783.99, 659.25, 587.33, 698.46, 880.0, 783.99, 659.25,
+  587.33, 523.25,
 ];
 
-function useOceanMelody() {
+/**
+ * Ambient ocean melody with a mute the guest controls.
+ * Returns [isMuted, toggleMuted]. The melody only starts after the first
+ * user gesture (browser autoplay policy) and only when sound is on.
+ */
+function useOceanMelody(): [boolean, () => void] {
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
+  const controlsRef = useRef<{ start: () => void; pause: () => void } | null>(null);
+  const [muted, setMuted] = useState(false);
+
+  // Keep the latest mute value reachable from the gesture listeners.
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
 
   useEffect(() => {
     function schedulePhrase(ctx: AudioContext) {
@@ -215,14 +228,25 @@ function useOceanMelody() {
     function startLoop(ctx: AudioContext) {
       if (timerRef.current !== null) return;
       schedulePhrase(ctx);
-      timerRef.current = window.setInterval(() => {
-        if (ctxRef.current && ctxRef.current.state === "running") {
-          schedulePhrase(ctxRef.current);
-        }
-      }, MELODY_NOTES_HZ.length * 440 + 700);
+      timerRef.current = window.setInterval(
+        () => {
+          if (ctxRef.current && ctxRef.current.state === "running") {
+            schedulePhrase(ctxRef.current);
+          }
+        },
+        MELODY_NOTES_HZ.length * 440 + 700,
+      );
     }
 
-    const tryAutoStart = () => {
+    function stopLoop() {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+
+    function tryStart() {
+      if (mutedRef.current) return;
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -240,28 +264,48 @@ function useOceanMelody() {
           startLoop(ctx);
         }
       });
+    }
+
+    // Expose imperative controls to the toggle handler below.
+    controlsRef.current = {
+      start: tryStart,
+      pause: () => {
+        stopLoop();
+        void ctxRef.current?.suspend();
+      },
     };
 
-    tryAutoStart();
+    tryStart();
 
-    window.addEventListener("pointerdown", tryAutoStart, { passive: true });
-    window.addEventListener("touchstart", tryAutoStart, { passive: true });
-    window.addEventListener("keydown", tryAutoStart);
+    window.addEventListener("pointerdown", tryStart, { passive: true });
+    window.addEventListener("touchstart", tryStart, { passive: true });
+    window.addEventListener("keydown", tryStart);
 
     return () => {
-      window.removeEventListener("pointerdown", tryAutoStart);
-      window.removeEventListener("touchstart", tryAutoStart);
-      window.removeEventListener("keydown", tryAutoStart);
-      if (timerRef.current !== null) {
-        window.clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
+      window.removeEventListener("pointerdown", tryStart);
+      window.removeEventListener("touchstart", tryStart);
+      window.removeEventListener("keydown", tryStart);
+      stopLoop();
       if (ctxRef.current) {
         void ctxRef.current.close();
         ctxRef.current = null;
       }
+      controlsRef.current = null;
     };
   }, []);
+
+  function toggleMuted() {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    if (next) {
+      controlsRef.current?.pause();
+    } else {
+      controlsRef.current?.start();
+    }
+  }
+
+  return [muted, toggleMuted];
 }
 
 function ScaleDisplayText({
@@ -311,7 +355,13 @@ function ScaleDisplayText({
           />
         </pattern>
         <filter id={shadowId} x="-10%" y="-10%" width="120%" height="130%">
-          <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" floodColor="#558ea8" floodOpacity="0.32" />
+          <feDropShadow
+            dx="0"
+            dy="2.2"
+            stdDeviation="1.6"
+            floodColor="#558ea8"
+            floodOpacity="0.32"
+          />
         </filter>
       </defs>
       <g filter={`url(#${shadowId})`}>
@@ -387,10 +437,7 @@ function GiftRibbon({ title, subtitle }: { title: string; subtitle?: string | un
             <stop offset="100%" stopColor="#72b0cd" />
           </linearGradient>
         </defs>
-        <path
-          d="M 2 3 L 288 3 L 274 24 L 288 45 L 2 45 L 16 24 Z"
-          fill={`url(#${gradId})`}
-        />
+        <path d="M 2 3 L 288 3 L 274 24 L 288 45 L 2 45 L 16 24 Z" fill={`url(#${gradId})`} />
         <line x1="22" y1="8" x2="268" y2="8" stroke="rgba(255,255,255,0.38)" strokeWidth="1" />
         <line x1="22" y1="40" x2="268" y2="40" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
       </svg>
@@ -500,34 +547,51 @@ function OceanBackdrop() {
   );
 }
 
+const decorImgProps = { loading: "lazy", decoding: "async" } as const;
+
 function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
   return (
     <div className="decor-layer" aria-hidden="true">
-      <img className="foliage-left" src={foliageLeftImg} alt="" />
-      <img className="foliage-right" src={foliageRightImg} alt="" />
+      <img className="foliage-left" src={foliageLeftImg} alt="" {...decorImgProps} />
+      <img className="foliage-right" src={foliageRightImg} alt="" {...decorImgProps} />
 
-      <img className="swim-fish swim-lane-top-ltr" src={fishCoralImg} alt="" />
-      <img className="swim-fish swim-lane-top-rtl" src={fishBlueImg} alt="" />
-      <img className="swim-fish swim-lane-low-ltr" src={fishYellowImg} alt="" />
-      <img className="swim-fish swim-lane-low-rtl" src={fishBlueImg} alt="" />
+      <img className="swim-fish swim-lane-top-ltr" src={fishCoralImg} alt="" {...decorImgProps} />
+      <img className="swim-fish swim-lane-top-rtl" src={fishBlueImg} alt="" {...decorImgProps} />
+      <img className="swim-fish swim-lane-low-ltr" src={fishYellowImg} alt="" {...decorImgProps} />
+      <img className="swim-fish swim-lane-low-rtl" src={fishBlueImg} alt="" {...decorImgProps} />
 
-      <img className="floating-fish fish-top-left-1" src={fishCoralImg} alt="" />
-      <img className="floating-fish fish-top-left-2" src={fishYellowImg} alt="" />
-      <img className="floating-fish fish-top-right-1" src={fishBlueImg} alt="" />
-      <img className="floating-fish fish-top-right-2" src={fishYellowImg} alt="" />
+      <img className="floating-fish fish-top-left-1" src={fishCoralImg} alt="" {...decorImgProps} />
+      <img
+        className="floating-fish fish-top-left-2"
+        src={fishYellowImg}
+        alt=""
+        {...decorImgProps}
+      />
+      <img className="floating-fish fish-top-right-1" src={fishBlueImg} alt="" {...decorImgProps} />
+      <img
+        className="floating-fish fish-top-right-2"
+        src={fishYellowImg}
+        alt=""
+        {...decorImgProps}
+      />
 
-      <img className="floating-fish fish-mid-left-1" src={fishCoralImg} alt="" />
-      <img className="floating-fish fish-mid-left-2" src={fishCoralImg} alt="" />
-      <img className="floating-fish fish-low-right-1" src={fishBlueImg} alt="" />
-      <img className="floating-fish fish-low-right-2" src={fishYellowImg} alt="" />
+      <img className="floating-fish fish-mid-left-1" src={fishCoralImg} alt="" {...decorImgProps} />
+      <img className="floating-fish fish-mid-left-2" src={fishCoralImg} alt="" {...decorImgProps} />
+      <img className="floating-fish fish-low-right-1" src={fishBlueImg} alt="" {...decorImgProps} />
+      <img
+        className="floating-fish fish-low-right-2"
+        src={fishYellowImg}
+        alt=""
+        {...decorImgProps}
+      />
 
-      <img className="bubble-decor bubble-tl-lg" src={bubble1Img} alt="" />
-      <img className="bubble-decor bubble-tl-sm" src={bubble2Img} alt="" />
-      <img className="bubble-decor bubble-tr-lg" src={bubble1Img} alt="" />
-      <img className="bubble-decor bubble-tr-sm" src={bubble2Img} alt="" />
-      <img className="bubble-decor bubble-mid-l" src={bubble1Img} alt="" />
-      <img className="bubble-decor bubble-mid-r" src={bubble2Img} alt="" />
-      <img className="bubble-decor bubble-low-l" src={bubble2Img} alt="" />
+      <img className="bubble-decor bubble-tl-lg" src={bubble1Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-tl-sm" src={bubble2Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-tr-lg" src={bubble1Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-tr-sm" src={bubble2Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-mid-l" src={bubble1Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-mid-r" src={bubble2Img} alt="" {...decorImgProps} />
+      <img className="bubble-decor bubble-low-l" src={bubble2Img} alt="" {...decorImgProps} />
 
       {STAR_ACCENTS.map((star, idx) => (
         <svg
@@ -543,9 +607,9 @@ function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
         </svg>
       ))}
 
-      <img className="char-jellyfish" src={jellyfishImg} alt="" />
-      <img className="char-seahorse" src={seahorseImg} alt="" />
-      {!isGiftsView && <img className="char-turtle" src={turtleImg} alt="" />}
+      <img className="char-jellyfish" src={jellyfishImg} alt="" {...decorImgProps} />
+      <img className="char-seahorse" src={seahorseImg} alt="" {...decorImgProps} />
+      {!isGiftsView && <img className="char-turtle" src={turtleImg} alt="" {...decorImgProps} />}
     </div>
   );
 }
@@ -553,14 +617,14 @@ function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
 function SeabedScene({ isGiftsView }: { isGiftsView: boolean }) {
   return (
     <div className="seabed-scene" aria-hidden="true">
-      <img className="seabed-floor" src={seabedImg} alt="" />
+      <img className="seabed-floor" src={seabedImg} alt="" {...decorImgProps} />
       {isGiftsView ? (
-        <img className="floor-whale" src={whaleImg} alt="" />
+        <img className="floor-whale" src={whaleImg} alt="" {...decorImgProps} />
       ) : (
-        <img className="floor-octopus" src={octopusImg} alt="" />
+        <img className="floor-octopus" src={octopusImg} alt="" {...decorImgProps} />
       )}
-      <img className="floor-anchor" src={anchorImg} alt="" />
-      <img className="floor-crab-chest" src={crabChestImg} alt="" />
+      <img className="floor-anchor" src={anchorImg} alt="" {...decorImgProps} />
+      <img className="floor-crab-chest" src={crabChestImg} alt="" {...decorImgProps} />
     </div>
   );
 }
@@ -582,7 +646,7 @@ export function InvitationPage() {
   const [copiedCustom, setCopiedCustom] = useState(false);
   const [shareError, setShareError] = useState(false);
 
-  useOceanMelody();
+  const [soundMuted, toggleSound] = useOceanMelody();
 
   useEffect(() => {
     setReady(true);
@@ -643,6 +707,16 @@ export function InvitationPage() {
 
   return (
     <main className="invitation-page">
+      <button
+        type="button"
+        className="sound-toggle"
+        onClick={toggleSound}
+        aria-label={soundMuted ? "Ligar som do convite" : "Desligar som do convite"}
+        aria-pressed={soundMuted}
+      >
+        {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+      </button>
+
       {invitedParamName && (
         <div className="guest-greeting-pill" role="status">
           <Sparkles size={14} />
@@ -669,6 +743,8 @@ export function InvitationPage() {
               className="top-whale"
               src={whaleImg}
               alt="Baleia azul sorridente em aquarela"
+              fetchPriority="high"
+              decoding="async"
             />
 
             <ScaleDisplayText
@@ -704,7 +780,13 @@ export function InvitationPage() {
 
               <div className="datetime-center">
                 <span className="datetime-as">às</span>
-                <img className="center-shell" src={shellImg} alt="" />
+                <img
+                  className="center-shell"
+                  src={shellImg}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
 
               <div className="datetime-col">
@@ -720,11 +802,7 @@ export function InvitationPage() {
             </div>
 
             <div className="actions-row">
-              <button
-                type="button"
-                className="action-tile"
-                onClick={() => setView("gifts")}
-              >
+              <button type="button" className="action-tile" onClick={() => setView("gifts")}>
                 <span className="action-circle">
                   <GiftBoxIcon />
                 </span>
@@ -735,11 +813,7 @@ export function InvitationPage() {
                 </span>
               </button>
 
-              <button
-                type="button"
-                className="action-tile"
-                onClick={() => setModal("location")}
-              >
+              <button type="button" className="action-tile" onClick={() => setModal("location")}>
                 <span className="action-circle">
                   <LocationPinIcon />
                 </span>
@@ -750,11 +824,7 @@ export function InvitationPage() {
                 </span>
               </button>
 
-              <button
-                type="button"
-                className="action-tile"
-                onClick={() => setModal("rsvp")}
-              >
+              <button type="button" className="action-tile" onClick={() => setModal("rsvp")}>
                 <span className="action-circle">
                   <HeartCheckIcon />
                 </span>
@@ -774,6 +844,8 @@ export function InvitationPage() {
               className="top-octopus"
               src={octopusImg}
               alt="Polvo em aquarela usando fones de ouvido"
+              fetchPriority="high"
+              decoding="async"
             />
 
             <ScaleDisplayText
@@ -794,11 +866,7 @@ export function InvitationPage() {
               ))}
             </div>
 
-            <button
-              type="button"
-              className="back-to-invite-btn"
-              onClick={() => setView("invite")}
-            >
+            <button type="button" className="back-to-invite-btn" onClick={() => setView("invite")}>
               <ArrowLeft size={14} />
               Voltar ao convite
             </button>
@@ -824,11 +892,7 @@ export function InvitationPage() {
               <ArrowUpRight size={14} />
             </button>
 
-            <button
-              type="button"
-              className="share-button"
-              onClick={() => setModal("invite-guest")}
-            >
+            <button type="button" className="share-button" onClick={() => setModal("invite-guest")}>
               <UserPlus size={15} />
               Enviar para convidado
             </button>
@@ -842,7 +906,12 @@ export function InvitationPage() {
         )}
       </footer>
 
-      <Dialog open={modal !== null} onOpenChange={(open) => { if (!open) setModal(null); }}>
+      <Dialog
+        open={modal !== null}
+        onOpenChange={(open) => {
+          if (!open) setModal(null);
+        }}
+      >
         <DialogContent className="invitation-dialog">
           <div className="dialog-symbol">
             {modal === "location" ? (
@@ -877,12 +946,7 @@ export function InvitationPage() {
                 </p>
                 <p>21 de janeiro de 2027 · 19h30</p>
               </div>
-              <a
-                className="dialog-cta"
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a className="dialog-cta" href={MAPS_URL} target="_blank" rel="noopener noreferrer">
                 Abrir no Google Maps
                 <ArrowUpRight size={16} />
               </a>
@@ -896,19 +960,11 @@ export function InvitationPage() {
                   <Calendar size={13} />
                   Google Agenda
                 </a>
-                <button
-                  type="button"
-                  className="dialog-chip-btn"
-                  onClick={downloadCalendarIcs}
-                >
+                <button type="button" className="dialog-chip-btn" onClick={downloadCalendarIcs}>
                   <Download size={13} />
                   Salvar (.ics)
                 </button>
-                <button
-                  type="button"
-                  className="dialog-chip-btn"
-                  onClick={copyVenueDetails}
-                >
+                <button type="button" className="dialog-chip-btn" onClick={copyVenueDetails}>
                   {copiedVenue ? <Check size={13} /> : <Copy size={13} />}
                   {copiedVenue ? "Copiado!" : "Copiar local"}
                 </button>

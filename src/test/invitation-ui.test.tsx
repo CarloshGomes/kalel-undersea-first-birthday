@@ -1,11 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  InvitationPage,
-  buildPersonalInviteUrl,
-  buildWhatsappRsvpUrl,
-} from "@/routes/index";
+import { InvitationPage, buildPersonalInviteUrl, buildWhatsappRsvpUrl } from "@/routes/index";
 
 afterEach(() => {
   cleanup();
@@ -73,6 +69,18 @@ describe("InvitationPage", () => {
     );
     expect(declinedDecoded).toContain("Infelizmente não poderei comparecer");
   });
+
+  it("toggles the ambient sound on and off", () => {
+    render(<InvitationPage />);
+
+    const toggle = screen.getByRole("button", { name: "Desligar som do convite" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+
+    const mutedToggle = screen.getByRole("button", { name: "Ligar som do convite" });
+    expect(mutedToggle.getAttribute("aria-pressed")).toBe("true");
+  });
 });
 
 describe("RSVP and personal invite helpers", () => {
@@ -90,8 +98,8 @@ describe("RSVP and personal invite helpers", () => {
   });
 
   it("builds personalized URL with ?nome=", () => {
-    expect(buildPersonalInviteUrl("https://convite.exemplo.com/?convidado=x", "Família Silva")).toBe(
-      "https://convite.exemplo.com/?nome=Fam%C3%ADlia+Silva",
-    );
+    expect(
+      buildPersonalInviteUrl("https://convite.exemplo.com/?convidado=x", "Família Silva"),
+    ).toBe("https://convite.exemplo.com/?nome=Fam%C3%ADlia+Silva");
   });
 });

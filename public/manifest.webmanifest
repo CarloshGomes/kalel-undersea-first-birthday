@@ -1,0 +1,13 @@
+{
+  "name": "Kalel · 1 aninho",
+  "short_name": "Kalel 1 ano",
+  "description": "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eaf6fb",
+  "theme_color": "#e8f4fa",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon.png", "sizes": "64x64", "type": "image/png" }
+  ]
+}
