@@ -29,7 +29,7 @@ describe("InvitationPage", () => {
     expect(screen.getByText("BRINQUEDO EDUCATIVO")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Voltar ao convite/i }));
-    expect(screen.getByText("O Fundo do mar está em festa!")).toBeInTheDocument();
+    expect(screen.getByText("O fundo do mar está em festa!")).toBeInTheDocument();
   });
 
   it("opens the location dialog with Google Maps and calendar links", () => {

@@ -39,7 +39,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "O fundo do mar está em festa! Você está convidado para comemorar o meu 1° aninho.",
+          "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
       },
       { property: "og:title", content: "Kalel · 1 aninho · 21 de janeiro de 2027" },
       {
@@ -63,7 +63,7 @@ const VENUE_NAME = "BUFFET MIMOS TATY PREMIUM";
 const GIFT_SUGGESTIONS: ReadonlyArray<{ title: string; subtitle?: string }> = [
   { title: "ROUPA TAM: 2" },
   { title: "CALÇADO Nº 20/21" },
-  { title: "BRINQUEDO EDUCATIVO", subtitle: "PARA BRINCAR E DESCOBRIR O MUNDO" },
+  { title: "BRINQUEDO EDUCATIVO" },
 ];
 
 const STAR_ACCENTS: ReadonlyArray<{ top: string; left?: string; right?: string; color: string }> = [
@@ -138,7 +138,7 @@ function buildGoogleCalendarUrl(): string {
     dates: "20270121T193000/20270121T233000",
     ctz: "America/Cuiaba",
     location: VENUE_NAME,
-    details: `Festa no fundo do mar comemorando 1 aninho do Kalel!\nMapa: ${MAPS_URL}`,
+    details: `1º aninho do Kalel — fundo do mar!\nMapa: ${MAPS_URL}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -155,7 +155,7 @@ function downloadCalendarIcs() {
     "DTEND:20270122T033000Z",
     "SUMMARY:Aniversário de 1 ano do Kalel",
     `LOCATION:${VENUE_NAME}`,
-    `DESCRIPTION:Festa no fundo do mar comemorando 1 aninho do Kalel! Mapa: ${MAPS_URL}`,
+    `DESCRIPTION:1º aninho do Kalel — fundo do mar! Mapa: ${MAPS_URL}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];
@@ -626,8 +626,8 @@ export function InvitationPage() {
 
   const personalUrl = buildPersonalInviteUrl(siteUrl, customInviteName);
   const personalInviteText = customInviteName.trim()
-    ? `Olá, ${customInviteName.trim()}! O fundo do mar está em festa! Você é nosso convidado especial para o 1° aninho do Kalel em 21/01/2027, às 19h30.\nAcesse seu convite: ${personalUrl}`
-    : `O fundo do mar está em festa! Você é nosso convidado especial para o 1° aninho do Kalel em 21/01/2027, às 19h30.\nAcesse o convite: ${personalUrl}`;
+    ? `Olá, ${customInviteName.trim()}! O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel em 21/01/2027, às 19h30.\nConvite: ${personalUrl}`
+    : `O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel em 21/01/2027, às 19h30.\nConvite: ${personalUrl}`;
 
   async function copyCustomInvite() {
     try {
@@ -663,7 +663,7 @@ export function InvitationPage() {
 
         {!isGiftsView ? (
           <section key="invite" className="card-content">
-            <p className="opening-script">O Fundo do mar está em festa!</p>
+            <p className="opening-script">O fundo do mar está em festa!</p>
 
             <img
               className="top-whale"
@@ -684,7 +684,7 @@ export function InvitationPage() {
             <p className="invite-subtitle">
               Você está convidado para
               <br />
-              comemorar o meu 1° aninho.
+              comemorar o meu 1º aninho.
             </p>
 
             <div
@@ -715,7 +715,7 @@ export function InvitationPage() {
                   fontSize={44}
                   className="datetime-svg"
                 />
-                <span className="datetime-sub">Horas</span>
+                <span className="datetime-sub">da noite</span>
               </div>
             </div>
 
@@ -766,7 +766,7 @@ export function InvitationPage() {
               </button>
             </div>
 
-            <p className="tap-hint">Toque nos ícones</p>
+            <p className="tap-hint">Toque para abrir</p>
           </section>
         ) : (
           <section key="gifts" className="card-content">
@@ -862,10 +862,10 @@ export function InvitationPage() {
           </DialogTitle>
           <DialogDescription className="dialog-description">
             {modal === "location"
-              ? "Esperamos por você para comemorar o 1° aninho do Kalel no fundo do mar!"
+              ? "Te esperamos para comemorar com a gente!"
               : modal === "invite-guest"
-                ? "Gere um link personalizado com o nome do convidado para enviar no WhatsApp."
-                : "Vai ser ainda mais especial com você pertinho. A confirmação é feita pelo WhatsApp da família."}
+                ? "Crie o link com o nome do convidado para enviar pelo WhatsApp."
+                : "Confirme pelo WhatsApp. Informe quem vai com você."}
           </DialogDescription>
 
           {modal === "location" ? (
@@ -965,7 +965,7 @@ export function InvitationPage() {
 
               <div className="rsvp-field">
                 <label className="rsvp-label" htmlFor="rsvp-guest-name">
-                  Seu nome (como aparece no WhatsApp)
+                  Seu nome
                 </label>
                 <input
                   id="rsvp-guest-name"
@@ -1047,7 +1047,7 @@ export function InvitationPage() {
                 <ArrowUpRight size={16} />
               </a>
               <p className="pending-note">
-                O link do convite vai junto na mensagem. WhatsApp: (65) 99338-0309.
+                Ao confirmar, o WhatsApp abre com a mensagem pronta para enviar.
               </p>
             </>
           )}
