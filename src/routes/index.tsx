@@ -7,11 +7,9 @@ import {
   Check,
   Copy,
   Download,
-  Heart,
+    MailOpen,
   MapPin,
-  Share2,
   Sparkles,
-  UserPlus,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -31,18 +29,20 @@ import octopusImg from "@/assets/illustrations/octopus.webp";
 import seabedImg from "@/assets/illustrations/seabed.webp";
 import seahorseImg from "@/assets/illustrations/seahorse.webp";
 import shellImg from "@/assets/illustrations/shell.webp";
+import sharkImg from "@/assets/illustrations/shark.webp";
+import submarineImg from "@/assets/illustrations/submarine.webp";
 import turtleImg from "@/assets/illustrations/turtle.webp";
 import whaleImg from "@/assets/illustrations/whale.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Kalel · 1 aninho · 21 de janeiro de 2027" },
+      { title: "Kalel · 1 ano · 21 de janeiro de 2027" },
       {
         name: "description",
-        content: "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
+        content: "O fundo do mar está em festa! Venha comemorar o 1º ano do Kalel.",
       },
-      { property: "og:title", content: "Kalel · 1 aninho · 21 de janeiro de 2027" },
+      { property: "og:title", content: "Kalel · 1 ano · 21 de janeiro de 2027" },
       {
         property: "og:description",
         content: "O fundo do mar está em festa! Venha comemorar comigo em 21/01/2027, às 19h30.",
@@ -59,14 +59,91 @@ export const Route = createFileRoute("/")({
   component: InvitationPage,
 });
 
-const MAPS_URL = "https://maps.app.goo.gl/oQKKrQda1FPAvQBNA";
-const VENUE_NAME = "BUFFET MIMOS TATY PREMIUM";
+/* ------------------------------------------------------------------ */
+/*  Invitation configuration (published defaults below)               */
+/* ------------------------------------------------------------------ */
 
-const GIFT_SUGGESTIONS: ReadonlyArray<{ title: string; subtitle?: string }> = [
-  { title: "ROUPA TAM: 2" },
-  { title: "CALÇADO Nº 20/21" },
-  { title: "BRINQUEDO EDUCATIVO" },
-];
+export interface GiftSuggestion {
+  title: string;
+  subtitle?: string;
+}
+
+export interface InvitationConfig {
+  childName: string;
+  /** Banner text, e.g. "1 ano" */
+  ageLabel: string;
+  /** Number used in messages, e.g. 1 */
+  ageNumber: number;
+  /** ISO date yyyy-mm-dd */
+  eventDateISO: string;
+  /** 24h time hh:mm */
+  eventTime: string;
+  venueName: string;
+  mapsUrl: string;
+  whatsappPhone: string;
+  openingScript: string;
+  welcomeText: string;
+  /** Optional custom background image URL (CDN pointer, never embedded) */
+  backgroundImageUrl: string;
+  /** Accent colour for buttons/ribbons */
+  accentColor: string;
+  showSubmarine: boolean;
+  showShark: boolean;
+  gifts: GiftSuggestion[];
+}
+
+export const DEFAULT_CONFIG: InvitationConfig = {
+  childName: "Kalel",
+  ageLabel: "1 ano",
+  ageNumber: 1,
+  eventDateISO: "2027-01-21",
+  eventTime: "19:30",
+  venueName: "BUFFET MIMOS TATY PREMIUM",
+  mapsUrl: "https://maps.app.goo.gl/KrWgbTQVxtB4qWYq9?g_st=aw",
+  whatsappPhone: "5565993380309",
+  openingScript: "O fundo do mar está em festa!",
+  welcomeText: "O fundo do mar está em festa e você é o nosso convidado especial!",
+  backgroundImageUrl: "",
+  accentColor: "#7ebbd8",
+  showSubmarine: true,
+  showShark: true,
+  gifts: [
+    { title: "ROUPAS TAM: 2 ou 3" },
+    { title: "CALÇADOS DO Nº 20 AO 23" },
+    { title: "BRINQUEDO" },
+  ],
+};
+
+/** "2027-01-21" -> { day: "21", month: "01", short: "21.01", year: 2027 } */
+export function parseEventDate(iso: string): { day: string; month: string; short: string; full: string; year: number } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return { day: "21", month: "01", short: "21.01", full: "21/01/2027", year: 2027 };
+  const [, year, month, day] = m;
+  return { day, month, short: `${day}.${month}`, full: `${day}/${month}/${year}`, year: Number(year) };
+}
+
+/** Weekday label in pt-BR from the ISO date, e.g. "Quinta-feira" */
+export function weekdayLabelFor(iso: string): string {
+  const d = parseEventDate(iso);
+  const date = new Date(d.year, Number(d.month) - 1, Number(d.day));
+  const label = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** "19:30" -> "19h30" */
+export function formatTimeLabel(time: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!m) return time;
+  return `${m[1]}h${m[2]}`;
+}
+
+/** Period hint for the time of day: manhã / tarde / da noite */
+export function periodLabelFor(time: string): string {
+  const hour = Number(time.split(":")[0] ?? 19);
+  if (hour < 12) return "da manhã";
+  if (hour < 18) return "da tarde";
+  return "da noite";
+}
 
 const STAR_ACCENTS: ReadonlyArray<{ top: string; left?: string; right?: string; color: string }> = [
   { top: "17%", left: "26%", color: "#88c0d9" },
@@ -81,6 +158,10 @@ export interface RsvpPayload {
   adults: number;
   children: number;
   siteUrl: string;
+  companionNames?: string[];
+  childNames?: string[];
+  /** Optional override; defaults keep the published Kalel invite unchanged */
+  config?: InvitationConfig;
 }
 
 export function buildWhatsappRsvpUrl({
@@ -89,21 +170,43 @@ export function buildWhatsappRsvpUrl({
   adults,
   children,
   siteUrl,
+  companionNames = [],
+  childNames = [],
+  config = DEFAULT_CONFIG,
 }: RsvpPayload): string {
   const trimmedName = guestName.trim();
-  const peopleSummary =
-    children > 0
-      ? `${adults} ${adults === 1 ? "adulto" : "adultos"} e ${children} ${children === 1 ? "criança" : "crianças"}`
-      : `${adults} ${adults === 1 ? "adulto" : "adultos"}`;
+  const companionList = companionNames.map((n) => n.trim()).filter(Boolean);
+  const childList = childNames.map((n) => n.trim()).filter(Boolean);
+  const d = parseEventDate(config.eventDateISO);
+  const when = `${d.full}, às ${formatTimeLabel(config.eventTime)}`;
+  const peopleParts: string[] = [];
+  if (adults > 0)
+    peopleParts.push(`${adults} ${adults === 1 ? "acompanhante" : "acompanhantes"}`);
+  if (children > 0)
+    peopleParts.push(`${children} ${children === 1 ? "criança" : "crianças"}`);
+  const peopleSummary = peopleParts.length > 0 ? peopleParts.join(" e ") : "somente eu";
 
   const lines = attending
     ? [
-        "Olá! Quero confirmar minha presença no aniversário de 1 ano do Kalel, em 21/01/2027, às 19h30.",
+        `Olá! Quero confirmar minha presença no aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}, em ${when}.`,
         `Presença: Vou comparecer (${peopleSummary})`,
       ]
     : [
-        "Olá! Infelizmente não poderei comparecer ao aniversário de 1 ano do Kalel, em 21/01/2027, às 19h30. Desejo um dia lindo!",
+        `Olá! Infelizmente não poderei comparecer ao aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}, em ${when}. Desejo um dia lindo!`,
       ];
+
+  if (attending && companionList.length === 1) {
+    lines.push(`Acompanhante: ${companionList[0]}`);
+  } else if (attending && companionList.length > 1) {
+    lines.push("Acompanhantes:");
+    companionList.forEach((n) => lines.push(`- ${n}`));
+  }
+  if (attending && childList.length === 1) {
+    lines.push(`Criança: ${childList[0]}`);
+  } else if (attending && childList.length > 1) {
+    lines.push("Criança(s):");
+    childList.forEach((n) => lines.push(`- ${n}`));
+  }
 
   if (trimmedName) {
     lines.push(`Nome: ${trimmedName}`);
@@ -113,7 +216,8 @@ export function buildWhatsappRsvpUrl({
     lines.push("Meu nome é: ");
   }
 
-  return `https://wa.me/5565993380309?text=${encodeURIComponent(lines.join("\n"))}`;
+  const phone = config.whatsappPhone.replace(/\D/g, "");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
 export function buildPersonalInviteUrl(baseHref: string, rawName: string): string {
@@ -133,31 +237,42 @@ export function buildPersonalInviteUrl(baseHref: string, rawName: string): strin
   }
 }
 
-function buildGoogleCalendarUrl(): string {
+function buildGoogleCalendarUrl(config: InvitationConfig = DEFAULT_CONFIG): string {
+  const d = parseEventDate(config.eventDateISO);
+  const [hh, mm] = config.eventTime.split(":");
+  const startH = String(Number(hh)).padStart(2, "0");
+  const start = `${d.year}${d.month}${d.day}T${startH}${mm ?? "00"}00`;
+  const endHour = String((Number(hh) + 4) % 24).padStart(2, "0");
+  const end = `${d.year}${d.month}${d.day}T${endHour}${mm ?? "00"}00`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: "Aniversário de 1 ano do Kalel",
-    dates: "20270121T193000/20270121T233000",
+    text: `Aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}`,
+    dates: `${start}/${end}`,
     ctz: "America/Cuiaba",
-    location: VENUE_NAME,
-    details: `1º aninho do Kalel — fundo do mar!\nMapa: ${MAPS_URL}`,
+    location: config.venueName,
+    details: `${config.ageNumber}º ano do ${config.childName} — fundo do mar!\nMapa: ${config.mapsUrl}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function downloadCalendarIcs() {
+function downloadCalendarIcs(config: InvitationConfig = DEFAULT_CONFIG) {
+  const d = parseEventDate(config.eventDateISO);
+  const [hh, mm] = config.eventTime.split(":");
+  // America/Cuiaba is UTC-4 year-round (no DST): local 19:30 -> 23:30Z same day
+  const startUtcHour = (Number(hh) + 4) % 24;
+  const endUtcHour = (Number(hh) + 8) % 24;
   const icsLines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Kalel 1 Aninho//Convite Interativo//PT-BR",
+    `PRODID:-//${config.childName} ${config.ageNumber} Ano//Convite Interativo//PT-BR`,
     "BEGIN:VEVENT",
-    "UID:kalel-1-aninho-20270121@convite",
+    `UID:${config.childName.toLowerCase()}-${config.ageNumber}-ano-${d.year}${d.month}${d.day}@convite`,
     "DTSTAMP:20261213T000000Z",
-    "DTSTART:20270121T233000Z",
-    "DTEND:20270122T033000Z",
-    "SUMMARY:Aniversário de 1 ano do Kalel",
-    `LOCATION:${VENUE_NAME}`,
-    `DESCRIPTION:1º aninho do Kalel — fundo do mar! Mapa: ${MAPS_URL}`,
+    `DTSTART:${d.year}${d.month}${d.day}T${String(startUtcHour).padStart(2, "0")}${mm ?? "00"}00Z`,
+    `DTEND:${d.year}${d.month}${d.day}T${String(endUtcHour).padStart(2, "0")}${mm ?? "00"}00Z`,
+    `SUMMARY:Aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}`,
+    `LOCATION:${config.venueName}`,
+    `DESCRIPTION:${config.ageNumber}º ano do ${config.childName} — fundo do mar! Mapa: ${config.mapsUrl}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];
@@ -165,38 +280,37 @@ function downloadCalendarIcs() {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "aniversario-kalel-1-ano.ics";
+  anchor.download = `aniversario-${config.childName.toLowerCase()}-${config.ageNumber}-ano.ics`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
 }
 
-function getCountdownLabel(now: Date): string {
+function getCountdownLabel(now: Date, config: InvitationConfig = DEFAULT_CONFIG): string {
+  const d = parseEventDate(config.eventDateISO);
   const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const eventUtc = Date.UTC(2027, 0, 21);
+  const eventUtc = Date.UTC(d.year, Number(d.month) - 1, Number(d.day));
   const diffDays = Math.round((eventUtc - todayUtc) / 86_400_000);
+  const timeLabel = formatTimeLabel(config.eventTime);
 
-  if (diffDays > 1) return `Faltam ${diffDays} dias para a festa · 21/01/2027`;
-  if (diffDays === 1) return "É amanhã! · 21/01/2027 às 19h30";
-  if (diffDays === 0) return "É hoje o grande dia! · 19h30";
-  return "Um dia inesquecível · 21/01/2027";
+  if (diffDays > 1) return `Faltam ${diffDays} dias para a festa · ${d.full}`;
+  if (diffDays === 1) return `É amanhã! · ${d.full} às ${timeLabel}`;
+  if (diffDays === 0) return `É hoje o grande dia! · ${timeLabel}`;
+  return `Um dia inesquecível · ${d.full}`;
 }
 
-// Gentle Web Audio API celesta/music-box melody for optional ambient ocean sound.
-const MELODY_NOTES_HZ = [
-  523.25, 659.25, 783.99, 987.77, 880.0, 783.99, 659.25, 587.33, 698.46, 880.0, 783.99, 659.25,
-  587.33, 523.25,
-];
+// "Fundo do Mar" — Mundo Bita (local audio file in public/audio).
+const FUNDO_DO_MAR_BITA_SRC = "/audio/fundo-do-mar-bita.mp3";
 
 /**
- * Ambient ocean melody with a mute the guest controls.
- * Returns [isMuted, toggleMuted]. The melody only starts after the first
- * user gesture (browser autoplay policy) and only when sound is on.
+ * Plays "Fundo do Mar", do Mundo Bita, when sound is on.
+ * Browsers block autoplay with sound, so playback starts on the first
+ * gesture (pointer/touch/keydown) or when the guest taps the sound toggle.
+ * Returns [isMuted, toggleMuted].
  */
 function useOceanMelody(): [boolean, () => void] {
-  const ctxRef = useRef<AudioContext | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const controlsRef = useRef<{ start: () => void; pause: () => void } | null>(null);
   const [muted, setMuted] = useState(false);
 
@@ -205,77 +319,33 @@ function useOceanMelody(): [boolean, () => void] {
   mutedRef.current = muted;
 
   useEffect(() => {
-    function schedulePhrase(ctx: AudioContext) {
-      const start = ctx.currentTime + 0.05;
-      MELODY_NOTES_HZ.forEach((freq, index) => {
-        const t = start + index * 0.44;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, t);
+    const audio = new Audio(FUNDO_DO_MAR_BITA_SRC);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0.9;
+    audioRef.current = audio;
 
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.045, t + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.7);
-      });
-    }
-
-    function startLoop(ctx: AudioContext) {
-      if (timerRef.current !== null) return;
-      schedulePhrase(ctx);
-      timerRef.current = window.setInterval(
-        () => {
-          if (ctxRef.current && ctxRef.current.state === "running") {
-            schedulePhrase(ctxRef.current);
-          }
-        },
-        MELODY_NOTES_HZ.length * 440 + 700,
-      );
-    }
-
-    function stopLoop() {
-      if (timerRef.current !== null) {
-        window.clearInterval(timerRef.current);
-        timerRef.current = null;
+    function playSafely() {
+      try {
+        const result = audio.play() as unknown as Promise<void> | undefined;
+        result?.catch(() => {});
+      } catch {
+        // Ignore playback errors in restricted contexts.
       }
     }
 
     function tryStart() {
       if (mutedRef.current) return;
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!ctxRef.current) {
-        ctxRef.current = new AudioCtx();
-      }
-      const ctx = ctxRef.current;
-      if (ctx.state === "running") {
-        startLoop(ctx);
-        return;
-      }
-      void ctx.resume().then(() => {
-        if (ctx.state === "running") {
-          startLoop(ctx);
-        }
-      });
+      if (audio.paused) playSafely();
     }
 
     // Expose imperative controls to the toggle handler below.
     controlsRef.current = {
       start: tryStart,
       pause: () => {
-        stopLoop();
-        void ctxRef.current?.suspend();
+        try { audio.pause(); } catch { /* noop */ }
       },
     };
-
-    tryStart();
 
     window.addEventListener("pointerdown", tryStart, { passive: true });
     window.addEventListener("touchstart", tryStart, { passive: true });
@@ -285,11 +355,8 @@ function useOceanMelody(): [boolean, () => void] {
       window.removeEventListener("pointerdown", tryStart);
       window.removeEventListener("touchstart", tryStart);
       window.removeEventListener("keydown", tryStart);
-      stopLoop();
-      if (ctxRef.current) {
-        void ctxRef.current.close();
-        ctxRef.current = null;
-      }
+      try { audio.pause(); } catch { /* noop */ }
+      audioRef.current = null;
       controlsRef.current = null;
     };
   }, []);
@@ -330,9 +397,9 @@ function ScaleDisplayText({
     <svg className={className} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={text}>
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#93cee8" />
-          <stop offset="55%" stopColor="#7bbcd9" />
-          <stop offset="100%" stopColor="#69accb" />
+          <stop offset="0%" stopColor="#16407c" />
+          <stop offset="55%" stopColor="#0a2a5e" />
+          <stop offset="100%" stopColor="#061c42" />
         </linearGradient>
         <pattern id={patId} width="14" height="12" patternUnits="userSpaceOnUse">
           <path
@@ -359,7 +426,7 @@ function ScaleDisplayText({
             dx="0"
             dy="2.2"
             stdDeviation="1.6"
-            floodColor="#558ea8"
+            floodColor="#061c42"
             floodOpacity="0.32"
           />
         </filter>
@@ -419,7 +486,7 @@ function AgeBanner({ label }: { label: string }) {
   );
 }
 
-function GiftRibbon({ title, subtitle }: { title: string; subtitle?: string | undefined }) {
+function GiftRibbon({ title, subtitle, accentColor = "#7ebbd8" }: { title: string; subtitle?: string | undefined; accentColor?: string }) {
   const gradId = `ribbon-blue-${useId().replace(/:/g, "")}`;
   return (
     <div className="gift-ribbon-item">
@@ -431,10 +498,10 @@ function GiftRibbon({ title, subtitle }: { title: string; subtitle?: string | un
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#7ebbd8" />
+            <stop offset="0%" stopColor={accentColor} />
             <stop offset="22%" stopColor="#95cce5" />
             <stop offset="78%" stopColor="#83bfd9" />
-            <stop offset="100%" stopColor="#72b0cd" />
+            <stop offset="100%" stopColor={accentColor} />
           </linearGradient>
         </defs>
         <path d="M 2 3 L 288 3 L 274 24 L 288 45 L 2 45 L 16 24 Z" fill={`url(#${gradId})`} />
@@ -508,24 +575,17 @@ function LocationPinIcon() {
   );
 }
 
-function HeartCheckIcon() {
+function CheckOnlyIcon() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <path
-        className="icon-heart-pulse"
-        d="M14 23.4C13.6 23.4 13.2 23.2 12.8 22.9C8.2 19.2 4.3 15.5 4.3 10.8C4.3 7.5 6.9 5 10.1 5C11.9 5 13.3 5.8 14 7C14.7 5.8 16.1 5 17.9 5C21.1 5 23.7 7.5 23.7 10.8C23.7 12.4 23.2 13.9 22.4 15.3"
-        fill="currentColor"
+        className="icon-check-pop"
+        d="M5 14.5L11 20.5L23 7.5"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <g className="icon-check-pop">
-        <circle cx="19.5" cy="19.5" r="4.8" fill="#ffffff" />
-        <path
-          d="M17.3 19.6L18.9 21.1L21.9 18"
-          stroke="#7ebbd8"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
     </svg>
   );
 }
@@ -537,6 +597,10 @@ function OceanBackdrop() {
       <div className="ocean-sunray sunray-2" />
       <div className="ocean-sunray sunray-3" />
       <div className="ocean-caustic" />
+      <svg className="ocean-waves" viewBox="0 0 860 60" preserveAspectRatio="none" aria-hidden="true">
+        <path className="wave wave-back" d="M0 34 Q54 12 108 34 T216 34 T324 34 T432 34 T540 34 T648 34 T756 34 T864 34 L864 60 L0 60 Z" />
+        <path className="wave wave-front" d="M0 42 Q54 22 108 42 T216 42 T324 42 T432 42 T540 42 T648 42 T756 42 T864 42 L864 60 L0 60 Z" />
+      </svg>
       <span className="rising-bubble rb-1" />
       <span className="rising-bubble rb-2" />
       <span className="rising-bubble rb-3" />
@@ -549,7 +613,7 @@ function OceanBackdrop() {
 
 const decorImgProps = { loading: "lazy", decoding: "async" } as const;
 
-function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
+function CardDecorations({ isGiftsView, config }: { isGiftsView: boolean; config: InvitationConfig }) {
   return (
     <div className="decor-layer" aria-hidden="true">
       <img className="foliage-left" src={foliageLeftImg} alt="" {...decorImgProps} />
@@ -607,9 +671,13 @@ function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
         </svg>
       ))}
 
+      {config.showSubmarine && (
+        <img className="char-submarine" src={submarineImg} alt="" {...decorImgProps} />
+      )}
+      {config.showShark && <img className="char-shark" src={sharkImg} alt="" {...decorImgProps} />}
       <img className="char-jellyfish" src={jellyfishImg} alt="" {...decorImgProps} />
       <img className="char-seahorse" src={seahorseImg} alt="" {...decorImgProps} />
-      {!isGiftsView && <img className="char-turtle" src={turtleImg} alt="" {...decorImgProps} />}
+      {!isGiftsView && <img className="char-turtle char-turtle-swim" src={turtleImg} alt="" {...decorImgProps} />}
     </div>
   );
 }
@@ -629,29 +697,93 @@ function SeabedScene({ isGiftsView }: { isGiftsView: boolean }) {
   );
 }
 
+
+type EnvelopeState = "sealed" | "opening" | "letter-out" | "leaving" | "open";
+
+function EnvelopeOpening({
+  state,
+  guestName,
+  dateLabel,
+  onOpen,
+}: {
+  state: EnvelopeState;
+  guestName: string;
+  dateLabel: string;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`envelope-overlay is-${state}`}
+      onClick={onOpen}
+      disabled={state !== "sealed"}
+      aria-label="Abrir o convite"
+      autoFocus={state === "sealed"}
+    >
+      <OceanBackdrop />
+      <img className="envelope-fish envelope-fish-1" src={fishYellowImg} alt="" {...decorImgProps} />
+      <img className="envelope-fish envelope-fish-2" src={fishCoralImg} alt="" {...decorImgProps} />
+      <img className="envelope-fish envelope-fish-3" src={fishBlueImg} alt="" {...decorImgProps} />
+      <span className="envelope-content">
+        <span className="envelope-kicker">Você recebeu um convite</span>
+        <span className="envelope-stage" aria-hidden="true">
+          <span className="envelope-back" />
+          <span className="envelope-letter">
+            <img className="envelope-letter-whale" src={whaleImg} alt="" {...decorImgProps} />
+            <span className="envelope-letter-script">Kalel faz 1 ano!</span>
+            <span className="envelope-letter-date">{dateLabel}</span>
+          </span>
+          <span className="envelope-body">
+            <svg className="envelope-lines" viewBox="0 0 340 227" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M2 68 L170 156 L338 68" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2" />
+              <path d="M2 225 L122 142" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="2" />
+              <path d="M338 225 L218 142" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="2" />
+            </svg>
+            <span className="envelope-addressee">{guestName ? `Para ${guestName}` : "Para você"}</span>
+          </span>
+          <span className="envelope-flap" />
+          <span className="envelope-stamp" aria-hidden="true">
+            <span className="envelope-stamp-art" />
+          </span>
+          <span className="envelope-seal">
+            <span className="envelope-seal-letter">K</span>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <i key={i} className="seal-particle" style={{ "--i": i } as React.CSSProperties} />
+            ))}
+          </span>
+        </span>
+        <span className="envelope-hint">
+          <MailOpen size={16} />
+          Toque no envelope para abrir
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export function InvitationPage() {
   const [view, setView] = useState<"invite" | "gifts">("invite");
-  const [modal, setModal] = useState<"location" | "rsvp" | "invite-guest" | null>(null);
+  const [modal, setModal] = useState<"location" | "rsvp" | null>(null);
+  const config = DEFAULT_CONFIG;
   const [guestName, setGuestName] = useState("");
   const [invitedParamName, setInvitedParamName] = useState("");
   const [attending, setAttending] = useState(true);
-  const [adults, setAdults] = useState(1);
+  const [adults, setAdults] = useState(0);
   const [children, setChildren] = useState(0);
-  const [customInviteName, setCustomInviteName] = useState("");
+  const [companionNames, setCompanionNames] = useState<string[]>([]);
+  const [childNames, setChildNames] = useState<string[]>([]);
   const [siteUrl, setSiteUrl] = useState("");
   const [countdown, setCountdown] = useState("");
-  const [ready, setReady] = useState(false);
-  const [shared, setShared] = useState(false);
   const [copiedVenue, setCopiedVenue] = useState(false);
-  const [copiedCustom, setCopiedCustom] = useState(false);
-  const [shareError, setShareError] = useState(false);
+  const [envelopeState, setEnvelopeState] = useState<EnvelopeState>("sealed");
+  const envelopeTimersRef = useRef<number[]>([]);
+  const cardRef = useRef<HTMLElement | null>(null);
 
   const [soundMuted, toggleSound] = useOceanMelody();
 
   useEffect(() => {
-    setReady(true);
     setSiteUrl(window.location.href);
-    setCountdown(getCountdownLabel(new Date()));
+    setCountdown(getCountdownLabel(new Date(), DEFAULT_CONFIG));
     const params = new URLSearchParams(window.location.search);
     const paramName = (params.get("nome") ?? params.get("convidado") ?? "").trim();
     if (paramName) {
@@ -660,27 +792,62 @@ export function InvitationPage() {
     }
   }, []);
 
-  async function shareInvitation() {
-    setShareError(false);
+
+  // Lock page scroll while the sealed envelope covers the invitation.
+  useEffect(() => {
+    if (envelopeState === "open") return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [envelopeState]);
+
+  useEffect(() => {
+    return () => {
+      envelopeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      envelopeTimersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    if (envelopeState !== "open") return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "";
+    const focusTimer = window.setTimeout(() => {
+      try { cardRef.current?.focus({ preventScroll: true }); } catch { /* noop */ }
+    }, 450);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [envelopeState]);
+
+  function handleOpenEnvelope() {
+    if (envelopeState !== "sealed") return;
+    let reduced = false;
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: "Kalel faz 1 aninho!",
-          text: "O fundo do mar está em festa! Venha comemorar comigo em 21/01/2027, às 19h30.",
-          url: window.location.href,
-        });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        setShared(true);
-      }
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) setShareError(true);
+      reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch { reduced = false; }
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      envelopeTimersRef.current.push(id);
+    };
+    setEnvelopeState("opening");
+    if (reduced) {
+      later(() => setEnvelopeState("letter-out"), 60);
+      later(() => setEnvelopeState("leaving"), 120);
+      later(() => setEnvelopeState("open"), 180);
+    } else {
+      later(() => setEnvelopeState("letter-out"), 650);
+      later(() => setEnvelopeState("leaving"), 1400);
+      later(() => setEnvelopeState("open"), 1850);
     }
   }
 
   async function copyVenueDetails() {
     try {
-      await navigator.clipboard.writeText(`${VENUE_NAME} — ${MAPS_URL}`);
+      await navigator.clipboard.writeText(`${config.venueName} — ${config.mapsUrl}`);
       setCopiedVenue(true);
       window.setTimeout(() => setCopiedVenue(false), 2500);
     } catch {
@@ -688,28 +855,25 @@ export function InvitationPage() {
     }
   }
 
-  const personalUrl = buildPersonalInviteUrl(siteUrl, customInviteName);
-  const personalInviteText = customInviteName.trim()
-    ? `Olá, ${customInviteName.trim()}! O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel em 21/01/2027, às 19h30.\nConvite: ${personalUrl}`
-    : `O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel em 21/01/2027, às 19h30.\nConvite: ${personalUrl}`;
-
-  async function copyCustomInvite() {
-    try {
-      await navigator.clipboard.writeText(personalInviteText);
-      setCopiedCustom(true);
-      window.setTimeout(() => setCopiedCustom(false), 2500);
-    } catch {
-      // Ignore clipboard failures in restricted contexts
-    }
-  }
-
+  const eventDate = parseEventDate(config.eventDateISO);
+  const weekdayLabel = weekdayLabelFor(config.eventDateISO);
+  const timeLabel = formatTimeLabel(config.eventTime);
+  const nameFontSize = config.childName.length > 10 ? 56 : config.childName.length > 6 ? 68 : 80;
   const isGiftsView = view === "gifts";
 
   return (
-    <main className="invitation-page">
+    <main
+      className="invitation-page"
+      style={
+        {
+          "--invite-accent": config.accentColor,
+          ...(config.backgroundImageUrl ? { backgroundImage: `url(${config.backgroundImageUrl})` } : {}),
+        } as React.CSSProperties
+      }
+    >
       <button
         type="button"
-        className="sound-toggle"
+        className={"sound-toggle" + (envelopeState !== "open" ? " sound-toggle-above-envelope" : "")}
         onClick={toggleSound}
         aria-label={soundMuted ? "Ligar som do convite" : "Desligar som do convite"}
         aria-pressed={soundMuted}
@@ -725,19 +889,21 @@ export function InvitationPage() {
       )}
 
       <article
-        className="invitation-card"
+        ref={cardRef}
+        tabIndex={-1}
+        className={"invitation-card" + (envelopeState === "open" ? " is-revealed" : "")}
         aria-label={
           isGiftsView
-            ? "Sugestões de presentes para o aniversário de 1 ano do Kalel"
-            : "Convite de aniversário de 1 ano do Kalel"
+            ? `Sugestões de presente para o aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}`
+            : `Convite de aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}`
         }
       >
         <OceanBackdrop />
-        <CardDecorations isGiftsView={isGiftsView} />
+        <CardDecorations isGiftsView={isGiftsView} config={config} />
 
         {!isGiftsView ? (
           <section key="invite" className="card-content">
-            <p className="opening-script">O fundo do mar está em festa!</p>
+            <p className="opening-script">{config.openingScript}</p>
 
             <img
               className="top-whale"
@@ -748,34 +914,30 @@ export function InvitationPage() {
             />
 
             <ScaleDisplayText
-              text="Kalel"
+              text={config.childName}
               width={260}
               height={88}
-              fontSize={80}
+              fontSize={nameFontSize}
               className="name-svg"
             />
 
-            <AgeBanner label="1 aninho" />
+            <AgeBanner label={config.ageLabel} />
 
-            <p className="invite-subtitle">
-              Você está convidado para
-              <br />
-              comemorar o meu 1º aninho.
-            </p>
+            <p className="invite-subtitle">{config.welcomeText}</p>
 
             <div
               className="datetime-row"
-              aria-label="Data e horário da festa: 21 de janeiro, quinta-feira, às 19 horas e 30 minutos"
+              aria-label={`Data e horário da festa: ${eventDate.day} de ${eventDate.month}, ${weekdayLabel}, às ${config.eventTime}`}
             >
               <div className="datetime-col">
                 <ScaleDisplayText
-                  text="21.01"
+                  text={eventDate.short}
                   width={132}
                   height={50}
                   fontSize={44}
                   className="datetime-svg"
                 />
-                <span className="datetime-sub">Quinta-feira</span>
+                <span className="datetime-sub">{weekdayLabel}</span>
               </div>
 
               <div className="datetime-center">
@@ -791,13 +953,13 @@ export function InvitationPage() {
 
               <div className="datetime-col">
                 <ScaleDisplayText
-                  text="19:30"
+                  text={config.eventTime}
                   width={132}
                   height={50}
                   fontSize={44}
                   className="datetime-svg"
                 />
-                <span className="datetime-sub">da noite</span>
+                <span className="datetime-sub">{periodLabelFor(config.eventTime)}</span>
               </div>
             </div>
 
@@ -807,9 +969,9 @@ export function InvitationPage() {
                   <GiftBoxIcon />
                 </span>
                 <span className="action-label">
-                  Dicas de
+                  Sugestões de
                   <br />
-                  presentes
+                  presente
                 </span>
               </button>
 
@@ -826,7 +988,7 @@ export function InvitationPage() {
 
               <button type="button" className="action-tile" onClick={() => setModal("rsvp")}>
                 <span className="action-circle">
-                  <HeartCheckIcon />
+                  <CheckOnlyIcon />
                 </span>
                 <span className="action-label">
                   Confirmar
@@ -849,20 +1011,20 @@ export function InvitationPage() {
             />
 
             <ScaleDisplayText
-              text="Kalel"
+              text={config.childName}
               width={250}
               height={84}
-              fontSize={76}
+              fontSize={Math.round(nameFontSize * 0.95)}
               className="name-svg"
             />
 
-            <AgeBanner label="1 aninho" />
+            <AgeBanner label={config.ageLabel} />
 
-            <h1 className="gifts-heading">Sugestões de Presentes</h1>
+            <h1 className="gifts-heading">Sugestões de Presente</h1>
 
             <div className="gift-ribbons">
-              {GIFT_SUGGESTIONS.map((gift) => (
-                <GiftRibbon key={gift.title} title={gift.title} subtitle={gift.subtitle} />
+              {config.gifts.map((gift) => (
+                <GiftRibbon key={gift.title} title={gift.title} subtitle={gift.subtitle} accentColor={config.accentColor} />
               ))}
             </div>
 
@@ -884,27 +1046,16 @@ export function InvitationPage() {
           </div>
         )}
 
-        {ready && (
-          <div className="footer-actions">
-            <button type="button" className="share-button" onClick={shareInvitation}>
-              {shared ? <Check size={15} /> : <Share2 size={15} />}
-              {shared ? "Link copiado!" : "Compartilhar"}
-              <ArrowUpRight size={14} />
-            </button>
-
-            <button type="button" className="share-button" onClick={() => setModal("invite-guest")}>
-              <UserPlus size={15} />
-              Enviar para convidado
-            </button>
-          </div>
-        )}
-
-        {shareError && (
-          <p className="share-error" role="status">
-            Não foi possível compartilhar. Copie o endereço desta página.
-          </p>
-        )}
       </footer>
+
+      {envelopeState !== "open" && (
+        <EnvelopeOpening
+          state={envelopeState}
+          guestName={invitedParamName}
+          dateLabel={`${eventDate.short} · ${timeLabel}`}
+          onOpen={handleOpenEnvelope}
+        />
+      )}
 
       <Dialog
         open={modal !== null}
@@ -914,27 +1065,19 @@ export function InvitationPage() {
       >
         <DialogContent className="invitation-dialog">
           <div className="dialog-symbol">
-            {modal === "location" ? (
+{modal === "location" ? (
               <MapPin size={26} />
-            ) : modal === "invite-guest" ? (
-              <UserPlus size={26} />
             ) : (
-              <Heart size={26} />
+              <Check size={26} strokeWidth={2.75} />
             )}
           </div>
           <DialogTitle className="dialog-heading">
-            {modal === "location"
-              ? "Local da festa"
-              : modal === "invite-guest"
-                ? "Enviar convite"
-                : "Confirmar presença"}
+            {modal === "location" ? "Local da festa" : "Confirmar presença"}
           </DialogTitle>
           <DialogDescription className="dialog-description">
             {modal === "location"
               ? "Te esperamos para comemorar com a gente!"
-              : modal === "invite-guest"
-                ? "Crie o link com o nome do convidado para enviar pelo WhatsApp."
-                : "Confirme pelo WhatsApp. Informe quem vai com você."}
+              : "Confirme pelo WhatsApp. Informe quem vai com você."}
           </DialogDescription>
 
           {modal === "location" ? (
@@ -942,25 +1085,25 @@ export function InvitationPage() {
               <div className="info-box">
                 <MapPin className="info-box-icon" size={22} strokeWidth={1.6} />
                 <p>
-                  <strong>{VENUE_NAME}</strong>
+                  <strong>{config.venueName}</strong>
                 </p>
-                <p>21 de janeiro de 2027 · 19h30</p>
+                <p>{eventDate.day}/{eventDate.month}/{eventDate.year} · {timeLabel}</p>
               </div>
-              <a className="dialog-cta" href={MAPS_URL} target="_blank" rel="noopener noreferrer">
+              <a className="dialog-cta" href={config.mapsUrl} target="_blank" rel="noopener noreferrer">
                 Abrir no Google Maps
                 <ArrowUpRight size={16} />
               </a>
               <div className="dialog-secondary-actions">
                 <a
                   className="dialog-chip-btn"
-                  href={buildGoogleCalendarUrl()}
+                  href={buildGoogleCalendarUrl(config)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Calendar size={13} />
                   Google Agenda
                 </a>
-                <button type="button" className="dialog-chip-btn" onClick={downloadCalendarIcs}>
+                <button type="button" className="dialog-chip-btn" onClick={() => downloadCalendarIcs(config)}>
                   <Download size={13} />
                   Salvar (.ics)
                 </button>
@@ -969,36 +1112,6 @@ export function InvitationPage() {
                   {copiedVenue ? "Copiado!" : "Copiar local"}
                 </button>
               </div>
-            </>
-          ) : modal === "invite-guest" ? (
-            <>
-              <div className="rsvp-field">
-                <label className="rsvp-label" htmlFor="custom-guest-name">
-                  Nome do convidado ou família
-                </label>
-                <input
-                  id="custom-guest-name"
-                  className="rsvp-input"
-                  type="text"
-                  placeholder="Ex.: Tia Ana ou Família Silva"
-                  value={customInviteName}
-                  onChange={(e) => setCustomInviteName(e.target.value)}
-                />
-              </div>
-              {personalUrl && <div className="personal-link-preview">{personalUrl}</div>}
-              <a
-                className="dialog-cta"
-                href={`https://wa.me/?text=${encodeURIComponent(personalInviteText)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Enviar pelo WhatsApp
-                <ArrowUpRight size={16} />
-              </a>
-              <button type="button" className="dialog-chip-btn" onClick={copyCustomInvite}>
-                {copiedCustom ? <Check size={13} /> : <Copy size={13} />}
-                {copiedCustom ? "Convite copiado!" : "Copiar mensagem + link"}
-              </button>
             </>
           ) : (
             <>
@@ -1036,14 +1149,17 @@ export function InvitationPage() {
               {attending && (
                 <div className="rsvp-counters">
                   <div className="rsvp-counter-box">
-                    <span className="rsvp-counter-label">Adultos</span>
+                    <span className="rsvp-counter-label">Acompanhantes</span>
                     <div className="rsvp-counter-controls">
                       <button
                         type="button"
                         className="rsvp-step-btn"
-                        aria-label="Diminuir adultos"
-                        disabled={adults <= 1}
-                        onClick={() => setAdults((n) => Math.max(1, n - 1))}
+                        aria-label="Diminuir acompanhantes"
+                        disabled={adults <= 0}
+                        onClick={() => {
+                          setAdults((n) => Math.max(0, n - 1));
+                          setCompanionNames((list) => list.slice(0, -1));
+                        }}
                       >
                         -
                       </button>
@@ -1051,9 +1167,12 @@ export function InvitationPage() {
                       <button
                         type="button"
                         className="rsvp-step-btn"
-                        aria-label="Aumentar adultos"
+                        aria-label="Aumentar acompanhantes"
                         disabled={adults >= 10}
-                        onClick={() => setAdults((n) => Math.min(10, n + 1))}
+                        onClick={() => {
+                          setAdults((n) => Math.min(10, n + 1));
+                          setCompanionNames((list) => [...list, ""]);
+                        }}
                       >
                         +
                       </button>
@@ -1068,7 +1187,10 @@ export function InvitationPage() {
                         className="rsvp-step-btn"
                         aria-label="Diminuir crianças"
                         disabled={children <= 0}
-                        onClick={() => setChildren((n) => Math.max(0, n - 1))}
+                        onClick={() => {
+                          setChildren((n) => Math.max(0, n - 1));
+                          setChildNames((list) => list.slice(0, -1));
+                        }}
                       >
                         -
                       </button>
@@ -1078,12 +1200,65 @@ export function InvitationPage() {
                         className="rsvp-step-btn"
                         aria-label="Aumentar crianças"
                         disabled={children >= 10}
-                        onClick={() => setChildren((n) => Math.min(10, n + 1))}
+                        onClick={() => {
+                          setChildren((n) => Math.min(10, n + 1));
+                          setChildNames((list) => [...list, ""]);
+                        }}
                       >
                         +
                       </button>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {attending && companionNames.length > 0 && (
+                <div className="rsvp-names-group">
+                  {companionNames.map((name, idx) => (
+                    <div key={idx} className="rsvp-field">
+                      <label className="rsvp-label" htmlFor={`rsvp-companion-name-${idx}`}>
+                        {companionNames.length > 1
+                          ? `Nome do acompanhante ${idx + 1}`
+                          : "Nome do acompanhante"}
+                      </label>
+                      <input
+                        id={`rsvp-companion-name-${idx}`}
+                        className="rsvp-input"
+                        type="text"
+                        placeholder="Digite o nome do acompanhante (opcional)"
+                        value={name}
+                        onChange={(e) =>
+                          setCompanionNames((list) =>
+                            list.map((v, i) => (i === idx ? e.target.value : v)),
+                          )
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {attending && childNames.length > 0 && (
+                <div className="rsvp-names-group">
+                  {childNames.map((name, idx) => (
+                    <div key={idx} className="rsvp-field">
+                      <label className="rsvp-label" htmlFor={`rsvp-child-name-${idx}`}>
+                        {childNames.length > 1 ? `Nome da criança ${idx + 1}` : "Nome da criança"}
+                      </label>
+                      <input
+                        id={`rsvp-child-name-${idx}`}
+                        className="rsvp-input"
+                        type="text"
+                        placeholder="Digite o nome da criança (opcional)"
+                        value={name}
+                        onChange={(e) =>
+                          setChildNames((list) =>
+                            list.map((v, i) => (i === idx ? e.target.value : v)),
+                          )
+                        }
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -1095,6 +1270,9 @@ export function InvitationPage() {
                   adults,
                   children,
                   siteUrl,
+                  companionNames,
+                  childNames,
+                  config,
                 })}
                 target="_blank"
                 rel="noopener noreferrer"

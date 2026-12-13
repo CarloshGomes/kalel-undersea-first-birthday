@@ -80,12 +80,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#e8f4fa" },
-      { title: "Kalel · 1 aninho · Convite interativo" },
+      { title: "Kalel · 1 ano · Convite interativo" },
       {
         name: "description",
-        content: "O fundo do mar está em festa! Venha comemorar o 1º aninho do Kalel.",
+        content: "O fundo do mar está em festa! Venha comemorar o 1º ano do Kalel.",
       },
-      { property: "og:title", content: "Kalel · 1 aninho · Convite interativo" },
+      { property: "og:title", content: "Kalel · 1 ano · Convite interativo" },
       {
         property: "og:description",
         content: "O fundo do mar está em festa! Venha comemorar comigo em 21/01/2027, às 19h30.",
