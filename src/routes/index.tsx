@@ -12,8 +12,6 @@ import {
   Share2,
   Sparkles,
   UserPlus,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -190,73 +188,80 @@ const MELODY_NOTES_HZ = [
 ];
 
 function useOceanMelody() {
-  const [isPlaying, setIsPlaying] = useState(false);
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    function schedulePhrase(ctx: AudioContext) {
+      const start = ctx.currentTime + 0.05;
+      MELODY_NOTES_HZ.forEach((freq, index) => {
+        const t = start + index * 0.44;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.045, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.7);
+      });
+    }
+
+    function startLoop(ctx: AudioContext) {
+      if (timerRef.current !== null) return;
+      schedulePhrase(ctx);
+      timerRef.current = window.setInterval(() => {
+        if (ctxRef.current && ctxRef.current.state === "running") {
+          schedulePhrase(ctxRef.current);
+        }
+      }, MELODY_NOTES_HZ.length * 440 + 700);
+    }
+
+    const tryAutoStart = () => {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!ctxRef.current) {
+        ctxRef.current = new AudioCtx();
+      }
+      const ctx = ctxRef.current;
+      if (ctx.state === "running") {
+        startLoop(ctx);
+        return;
+      }
+      void ctx.resume().then(() => {
+        if (ctx.state === "running") {
+          startLoop(ctx);
+        }
+      });
+    };
+
+    tryAutoStart();
+
+    window.addEventListener("pointerdown", tryAutoStart, { passive: true });
+    window.addEventListener("touchstart", tryAutoStart, { passive: true });
+    window.addEventListener("keydown", tryAutoStart);
+
     return () => {
-      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      window.removeEventListener("pointerdown", tryAutoStart);
+      window.removeEventListener("touchstart", tryAutoStart);
+      window.removeEventListener("keydown", tryAutoStart);
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       if (ctxRef.current) {
         void ctxRef.current.close();
         ctxRef.current = null;
       }
     };
   }, []);
-
-  function schedulePhrase(ctx: AudioContext) {
-    const start = ctx.currentTime + 0.05;
-    MELODY_NOTES_HZ.forEach((freq, index) => {
-      const t = start + index * 0.44;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, t);
-
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.045, t + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.7);
-    });
-  }
-
-  function toggle() {
-    if (isPlaying) {
-      if (timerRef.current !== null) {
-        window.clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-      if (ctxRef.current) {
-        void ctxRef.current.suspend();
-      }
-      setIsPlaying(false);
-      return;
-    }
-
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = ctxRef.current ?? new AudioCtx();
-    ctxRef.current = ctx;
-    if (ctx.state === "suspended") {
-      void ctx.resume();
-    }
-    schedulePhrase(ctx);
-    timerRef.current = window.setInterval(() => {
-      if (ctxRef.current && ctxRef.current.state === "running") {
-        schedulePhrase(ctxRef.current);
-      }
-    }, MELODY_NOTES_HZ.length * 440 + 700);
-    setIsPlaying(true);
-  }
-
-  return { isPlaying, toggle };
 }
 
 function ScaleDisplayText({
@@ -397,22 +402,34 @@ function GiftRibbon({ title, subtitle }: { title: string; subtitle?: string | un
 
 function GiftBoxIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <g className="icon-gift-lid">
+        <path
+          d="M14 9C12.2 9 9.2 7.7 9.2 5.9C9.2 4.6 10.4 3.9 11.6 4.3C13 4.7 13.8 7 14 9Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 9C15.8 9 18.8 7.7 18.8 5.9C18.8 4.6 17.6 3.9 16.4 4.3C15 4.7 14.2 7 14 9Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <rect x="4" y="9.5" width="20" height="4.5" rx="1.4" fill="currentColor" />
+      </g>
       <path
-        d="M14 8.5C12.2 8.5 9.2 7.2 9.2 5.4C9.2 4.1 10.4 3.4 11.6 3.8C13 4.2 13.8 6.5 14 8.5Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        className="icon-gift-sparkle"
+        d="M6.2 4.5L6.8 6L8.3 6.5L6.8 7L6.2 8.5L5.7 7L4.2 6.5L5.7 6Z"
+        fill="currentColor"
       />
       <path
-        d="M14 8.5C15.8 8.5 18.8 7.2 18.8 5.4C18.8 4.1 17.6 3.4 16.4 3.8C15 4.2 14.2 6.5 14 8.5Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        className="icon-gift-sparkle icon-gift-sparkle-2"
+        d="M21.8 3.5L22.3 4.8L23.6 5.2L22.3 5.7L21.8 7L21.3 5.7L20 5.2L21.3 4.8Z"
+        fill="currentColor"
       />
-      <rect x="4" y="9" width="20" height="4.5" rx="1.2" fill="currentColor" />
       <path
-        d="M5.5 15H12.7V24H6.8C6.1 24 5.5 23.4 5.5 22.7V15ZM15.3 15H22.5V22.7C22.5 23.4 21.9 24 21.2 24H15.3V15Z"
+        d="M5.5 15.5H12.7V24.2H6.8C6.1 24.2 5.5 23.6 5.5 22.9V15.5ZM15.3 15.5H22.5V22.9C22.5 23.6 21.9 24.2 21.2 24.2H15.3V15.5Z"
         fill="currentColor"
       />
     </svg>
@@ -421,33 +438,65 @@ function GiftBoxIcon() {
 
 function LocationPinIcon() {
   return (
-    <svg width="25" height="25" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M14 3.5C9.3 3.5 5.5 7.2 5.5 11.9C5.5 17.8 12.6 24.3 13.3 24.9C13.7 25.3 14.3 25.3 14.7 24.9C15.4 24.3 22.5 17.8 22.5 11.9C22.5 7.2 18.7 3.5 14 3.5ZM14 15.2C12.1 15.2 10.6 13.7 10.6 11.8C10.6 9.9 12.1 8.4 14 8.4C15.9 8.4 17.4 9.9 17.4 11.8C17.4 13.7 15.9 15.2 14 15.2Z"
-        fill="currentColor"
+    <svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <ellipse
+        className="icon-pin-ripple"
+        cx="14"
+        cy="24.2"
+        rx="6"
+        ry="1.8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
       />
+      <g className="icon-pin-body">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M14 3.2C9.5 3.2 5.8 6.8 5.8 11.4C5.8 17.1 12.6 23.1 13.3 23.7C13.7 24.1 14.3 24.1 14.7 23.7C15.4 23.1 22.2 17.1 22.2 11.4C22.2 6.8 18.5 3.2 14 3.2ZM14 14.5C12.2 14.5 10.7 13 10.7 11.2C10.7 9.4 12.2 7.9 14 7.9C15.8 7.9 17.3 9.4 17.3 11.2C17.3 13 15.8 14.5 14 14.5Z"
+          fill="currentColor"
+        />
+      </g>
     </svg>
   );
 }
 
 function HeartCheckIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <path
+        className="icon-heart-pulse"
         d="M14 23.4C13.6 23.4 13.2 23.2 12.8 22.9C8.2 19.2 4.3 15.5 4.3 10.8C4.3 7.5 6.9 5 10.1 5C11.9 5 13.3 5.8 14 7C14.7 5.8 16.1 5 17.9 5C21.1 5 23.7 7.5 23.7 10.8C23.7 12.4 23.2 13.9 22.4 15.3"
         fill="currentColor"
       />
-      <circle cx="19.5" cy="19.5" r="4.8" fill="#ffffff" />
-      <path
-        d="M17.3 19.6L18.9 21.1L21.9 18"
-        stroke="#7ebbd8"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <g className="icon-check-pop">
+        <circle cx="19.5" cy="19.5" r="4.8" fill="#ffffff" />
+        <path
+          d="M17.3 19.6L18.9 21.1L21.9 18"
+          stroke="#7ebbd8"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
     </svg>
+  );
+}
+
+function OceanBackdrop() {
+  return (
+    <div className="ocean-backdrop" aria-hidden="true">
+      <div className="ocean-sunray sunray-1" />
+      <div className="ocean-sunray sunray-2" />
+      <div className="ocean-sunray sunray-3" />
+      <div className="ocean-caustic" />
+      <span className="rising-bubble rb-1" />
+      <span className="rising-bubble rb-2" />
+      <span className="rising-bubble rb-3" />
+      <span className="rising-bubble rb-4" />
+      <span className="rising-bubble rb-5" />
+      <span className="rising-bubble rb-6" />
+    </div>
   );
 }
 
@@ -456,6 +505,11 @@ function CardDecorations({ isGiftsView }: { isGiftsView: boolean }) {
     <div className="decor-layer" aria-hidden="true">
       <img className="foliage-left" src={foliageLeftImg} alt="" />
       <img className="foliage-right" src={foliageRightImg} alt="" />
+
+      <img className="swim-fish swim-lane-top-ltr" src={fishCoralImg} alt="" />
+      <img className="swim-fish swim-lane-top-rtl" src={fishBlueImg} alt="" />
+      <img className="swim-fish swim-lane-low-ltr" src={fishYellowImg} alt="" />
+      <img className="swim-fish swim-lane-low-rtl" src={fishBlueImg} alt="" />
 
       <img className="floating-fish fish-top-left-1" src={fishCoralImg} alt="" />
       <img className="floating-fish fish-top-left-2" src={fishYellowImg} alt="" />
@@ -528,7 +582,7 @@ export function InvitationPage() {
   const [copiedCustom, setCopiedCustom] = useState(false);
   const [shareError, setShareError] = useState(false);
 
-  const melody = useOceanMelody();
+  useOceanMelody();
 
   useEffect(() => {
     setReady(true);
@@ -604,6 +658,7 @@ export function InvitationPage() {
             : "Convite de aniversário de 1 ano do Kalel"
         }
       >
+        <OceanBackdrop />
         <CardDecorations isGiftsView={isGiftsView} />
 
         {!isGiftsView ? (
@@ -763,16 +818,6 @@ export function InvitationPage() {
 
         {ready && (
           <div className="footer-actions">
-            <button
-              type="button"
-              className={`share-button ${melody.isPlaying ? "share-button-active" : ""}`}
-              onClick={melody.toggle}
-              aria-pressed={melody.isPlaying}
-            >
-              {melody.isPlaying ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              {melody.isPlaying ? "Música tocando" : "Música"}
-            </button>
-
             <button type="button" className="share-button" onClick={shareInvitation}>
               {shared ? <Check size={15} /> : <Share2 size={15} />}
               {shared ? "Link copiado!" : "Compartilhar"}
