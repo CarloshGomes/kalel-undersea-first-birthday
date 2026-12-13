@@ -154,3 +154,114 @@
     color: var(--color-foreground);
   }
 }
+
+/* A watercolor keepsake: sea glass, handmade paper and warm sand. */
+:root {
+  --background: oklch(0.968 0.011 150);
+  --foreground: oklch(0.39 0.033 197);
+  --card: oklch(0.985 0.015 87);
+  --card-foreground: oklch(0.39 0.033 197);
+  --primary: oklch(0.59 0.071 208);
+  --primary-foreground: oklch(0.99 0.007 90);
+  --secondary: oklch(0.93 0.033 157);
+  --secondary-foreground: oklch(0.44 0.046 158);
+  --muted: oklch(0.94 0.014 148);
+  --muted-foreground: oklch(0.53 0.025 180);
+  --accent: oklch(0.91 0.045 51);
+  --accent-foreground: oklch(0.47 0.068 48);
+  --border: oklch(0.86 0.023 157);
+  --input: var(--border);
+  --ring: var(--primary);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --paper-line: oklch(0.86 0.032 98);
+  --sea-mist: oklch(0.9 0.035 199);
+  --sea-ink: oklch(0.53 0.066 206);
+  --sage-ink: oklch(0.51 0.041 143);
+  --coral-ink: oklch(0.58 0.068 42);
+  --coral-soft: oklch(0.94 0.032 50);
+  --sand: oklch(0.92 0.036 84);
+  --font-body: 'DM Sans', sans-serif;
+  --font-editorial: 'Cormorant Garamond', serif;
+  --font-display: 'Italiana', serif;
+  --shadow-paper: 0 20px 70px oklch(0.42 0.035 165 / 0.09), 0 2px 7px oklch(0.42 0.035 165 / 0.03);
+}
+body { margin: 0; font-family: var(--font-body); }
+button { cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 5px; }
+.invitation-page { position: relative; min-height: 100vh; overflow: hidden; padding: 48px 24px 30px; background: radial-gradient(ellipse at 10% 28%, var(--sea-mist), transparent 47%), radial-gradient(ellipse at 100% 75%, var(--sand), transparent 48%), var(--background); }
+.invitation-page::before { position: absolute; inset: 0; content: ''; pointer-events: none; opacity: .22; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='none' filter='url(%23n)' opacity='.35' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+.ambient { position: absolute; border: 1px solid color-mix(in oklch, var(--primary) 13%, transparent); border-radius: 50%; width: 380px; height: 380px; pointer-events: none; }
+.ambient::after { content: ''; position: absolute; inset: 22px; border: inherit; border-radius: inherit; }
+.ambient-left { top: 340px; left: -265px; }
+.ambient-right { top: 780px; right: -280px; width: 480px; height: 480px; }
+.page-intro { position: relative; text-align: center; margin-bottom: 28px; }
+.intro-symbol { display: inline-flex; color: var(--sage-ink); margin-bottom: 11px; }
+.page-intro p { font-size: 9px; letter-spacing: 2.5px; color: var(--sage-ink); margin: 0; font-weight: 500; }
+.invitation-card { position: relative; max-width: 620px; margin: 0 auto; overflow: hidden; background: var(--card); border-radius: 160px 160px 10px 10px; box-shadow: var(--shadow-paper); border: 1px solid color-mix(in oklch, var(--paper-line) 55%, transparent); }
+.card-frame { position: absolute; inset: 13px; border: 1px solid var(--paper-line); border-radius: 148px 148px 4px 4px; pointer-events: none; z-index: 3; opacity: .6; }
+.card-top { position: relative; z-index: 2; text-align: center; padding: 40px 30px 0; }
+.ocean-label { display: flex; align-items: center; justify-content: center; gap: 13px; color: var(--sage-ink); margin-bottom: 20px; }
+.ocean-label span { width: 28px; height: 1px; background: var(--paper-line); }
+.opening-line { font-family: var(--font-editorial); font-size: 28px; font-style: italic; color: var(--sage-ink); margin: 0 0 8px; }
+.little-intro { font-size: 10px; letter-spacing: 1.1px; color: var(--muted-foreground); margin: 0; }
+h1 { font-family: var(--font-display); font-size: 112px; line-height: 1.1; color: var(--sea-ink); margin: 15px 0 6px; font-weight: 400; letter-spacing: -4px; }
+.age-ribbon { display: inline-flex; align-items: center; justify-content: center; gap: 19px; padding: 7px 30px; background: var(--sand); color: var(--sage-ink); clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); }
+.age-ribbon span { font-family: var(--font-editorial); font-size: 22px; font-style: italic; }
+.invite-copy { font-size: 12px; line-height: 1.9; color: var(--muted-foreground); margin: 23px 0 24px; }
+.event-details { display: flex; justify-content: center; gap: 34px; align-items: center; }
+.event-details > div { min-width: 115px; display: flex; flex-direction: column; }
+.detail-eyebrow { font-size: 8px; letter-spacing: 2px; color: var(--sage-ink); font-weight: 600; }
+.event-details strong { font-family: var(--font-editorial); font-size: 51px; color: var(--sea-ink); font-weight: 500; line-height: 1.22; }
+.detail-caption { font-size: 11px; color: var(--muted-foreground); }
+.time-colon { font-size: 38px; padding: 0 2px; }
+.date-shell { color: var(--primary); opacity: .55; }
+.illustration-wrap { position: relative; margin-top: -75px; height: 312px; overflow: hidden; }
+.illustration-wrap img { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+.card-bottom { position: relative; z-index: 2; text-align: center; padding: 12px 34px 33px; }
+.interaction-hint { font-family: var(--font-editorial); font-style: italic; font-size: 16px; color: var(--muted-foreground); margin: 0 0 24px; }
+.interaction-hint span { display: inline-block; margin-left: 6px; font-family: var(--font-body); font-size: 16px; }
+.invitation-actions { display: flex; justify-content: center; gap: 54px; }
+.invitation-action { display: flex; align-items: center; flex-direction: column; border: 0; background: transparent; font-size: 11px; font-weight: 500; line-height: 1.55; letter-spacing: .2px; gap: 10px; min-width: 80px; transition: transform .2s ease; }
+.invitation-action:hover { transform: translateY(-4px); }
+.action-icon { width: 61px; height: 61px; border-radius: 50%; display: grid; place-items: center; outline: 1px solid currentColor; outline-offset: 4px; }
+.gift-action { color: var(--sea-ink); }.gift-action .action-icon { background: var(--sea-mist); }
+.location-action { color: var(--sage-ink); }.location-action .action-icon { background: var(--secondary); }
+.heart-action { color: var(--coral-ink); }.heart-action .action-icon { background: var(--coral-soft); }
+.closing-line { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 32px; }
+.closing-line span { flex: 1; max-width: 45px; height: 1px; background: var(--paper-line); }
+.closing-line p { font-family: var(--font-editorial); font-size: 15px; color: var(--sage-ink); margin: 0; }
+.signature { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 9px; color: var(--muted-foreground); margin: 12px 0 0; letter-spacing: .3px; }
+.signature svg { color: var(--coral-ink); }
+.page-footer { position: relative; text-align: center; margin: 26px auto 0; }
+.share-button { display: inline-flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 30px; background: color-mix(in oklch, var(--card) 60%, transparent); padding: 12px 21px; font-size: 10px; color: var(--sage-ink); transition: background .2s; }
+.share-button:hover { background: var(--card); }
+.page-footer > p { font-size: 9px; letter-spacing: .3px; color: var(--muted-foreground); margin-top: 17px; }
+.invitation-dialog { width: calc(100% - 36px); max-width: 440px; border-radius: 22px; background: var(--card); border-color: var(--paper-line); padding: 35px 30px 28px; text-align: center; gap: 16px; }
+.dialog-symbol { margin: 0 auto; width: 65px; height: 65px; border-radius: 50%; background: var(--sea-mist); color: var(--sea-ink); display: grid; place-items: center; }
+.dialog-heart { background: var(--coral-soft); color: var(--coral-ink); }
+.dialog-heading { font-family: var(--font-editorial); font-size: 29px; font-weight: 500; line-height: 1.1; color: var(--sea-ink); }
+.dialog-description { font-size: 12px; line-height: 1.8; }
+.gift-list { text-align: left; }.gift-list > div { display: flex; align-items: center; gap: 14px; padding: 17px 3px; border-bottom: 1px solid var(--paper-line); }
+.gift-list > div > span { color: var(--coral-ink); font-family: var(--font-editorial); font-size: 25px; }.gift-list > div > div { flex: 1; }
+.gift-list strong { color: var(--sage-ink); font-weight: 500; font-size: 13px; }.gift-list p { font-size: 10px; color: var(--muted-foreground); margin: 5px 0 0; }.gift-list svg { color: var(--primary); }
+.pending-note { font-size: 10px; color: var(--muted-foreground); line-height: 1.7; }
+.pending-box { border: 1px dashed var(--border); border-radius: 12px; padding: 24px 16px; color: var(--sage-ink); background: var(--muted); }
+.pending-box svg { margin: 0 auto 9px; }.pending-box p { font-size: 12px; line-height: 1.7; margin: 0; }
+.dialog-done { border: 0; background: var(--primary); color: var(--primary-foreground); padding: 13px 22px; border-radius: 30px; font-size: 12px; }
+@media (min-width: 1000px) { .invitation-page { padding-top: 48px; padding-bottom: 42px; } }
+@media (max-width: 600px) {
+  .invitation-page { padding: 26px 16px 25px; }
+  .page-intro { margin-bottom: 22px; }.page-intro p { font-size: 7px; letter-spacing: 1.5px; }.intro-symbol { margin-bottom: 8px; }
+  .invitation-card { border-radius: 110px 110px 8px 8px; }.card-frame { inset: 10px; border-radius: 100px 100px 3px 3px; }
+  .card-top { padding: 30px 15px 0; }.ocean-label { margin-bottom: 16px; }.opening-line { font-size: 23px; }.little-intro { font-size: 9px; }
+  h1 { font-size: 88px; margin: 13px 0 7px; }.age-ribbon { padding: 5px 24px; }.age-ribbon span { font-size: 20px; }
+  .invite-copy { font-size: 10px; margin: 19px 0 22px; }.event-details { gap: 17px; }.event-details > div { min-width: 95px; }.event-details strong { font-size: 43px; }.detail-eyebrow { font-size: 7px; letter-spacing: 1.5px; }.detail-caption { font-size: 10px; }.date-shell { width: 24px; }
+  .illustration-wrap { margin-top: -35px; height: auto; aspect-ratio: 1.91; }
+  .card-bottom { padding: 18px 20px 27px; }.interaction-hint { font-size: 13px; margin-bottom: 24px; }.invitation-actions { gap: 24px; }.invitation-action { min-width: 65px; font-size: 10px; gap: 10px; }.action-icon { width: 49px; height: 49px; }.action-icon svg { width: 22px; }
+  .closing-line { gap: 8px; margin-top: 26px; }.closing-line p { font-size: 12px; }.closing-line span { max-width: 20px; }.signature { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.second-name { display: block; font-family: var(--font-editorial); font-size: 34px; letter-spacing: 4px; line-height: 1.2; margin-top: 0; margin-bottom: 14px; }
+.illustration-wrap { height: auto; mask-image: linear-gradient(to bottom, transparent, black 24%, black 91%, transparent); }
+@media (max-width: 600px) { .second-name { font-size: 27px; letter-spacing: 3px; margin-bottom: 13px; }.illustration-wrap { aspect-ratio: auto; } }

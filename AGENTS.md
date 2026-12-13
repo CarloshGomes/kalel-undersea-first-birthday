@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Invitation architecture
+- Keep the single invitation at `src/routes/index.tsx` and its visual tokens in `src/styles.css` so the card remains consistent across screen sizes.
+- Keep generated illustrations as CDN asset pointers; never embed the reference mockup as the invitation.
+- Do not invent contact numbers or addresses; keep the corresponding dialogs informational until the owner supplies them.
