@@ -280,26 +280,15 @@ function getCountdownLabel(now: Date, config: InvitationConfig = DEFAULT_CONFIG)
 // "Fundo do Mar" — Mundo Bita (local audio file in public/audio).
 const FUNDO_DO_MAR_BITA_SRC = "/audio/fundo-do-mar-bita.mp3";
 
-// 44-byte silent WAV (data URI) used once to unlock WebKit audio playback.
-const SILENT_WAV_DATA_URI =
-  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhIAQAC6QEAAK8T/9IOAA==";
-
 /**
  * Plays "Fundo do Mar", do Mundo Bita, when sound is on.
  * Browsers block autoplay with sound, so playback starts on the first
- * user gesture (pointer/touch/keydown) or when the guest taps the sound
- * toggle. The envelope overlay is a <button>, so gestures on it (shell
- * included) also reach these window listeners.
- * Returns [isPlaying, toggleSound]: muted starts false, but "playing"
- * only becomes true once playback actually begins.
+ * gesture (pointer/touch/keydown) or when the guest taps the sound toggle.
+ * Returns [isPlaying, toggleSound]: "playing" only becomes true once
+ * playback actually begins (play/pause events), so the icon stays honest.
  */
-function useOceanMelody(): {
-  isPlaying: boolean;
-  toggleSound: () => void;
-  unlockAndPlay: () => void;
-} {
+function useOceanMelody(): [boolean, () => void] {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const unlockedRef = useRef(false);
   const [muted, setMuted] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -308,18 +297,12 @@ function useOceanMelody(): {
   mutedRef.current = muted;
 
   useEffect(() => {
-    let audio = document.getElementById("ocean-melody-audio") as HTMLAudioElement | null;
-    if (!audio) {
-      audio = document.createElement("audio");
-      audio.id = "ocean-melody-audio";
-      audio.src = FUNDO_DO_MAR_BITA_SRC;
-      document.body.appendChild(audio);
-    }
-    audioRef.current = audio;
+    const audio = new Audio(FUNDO_DO_MAR_BITA_SRC);
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = 0.9;
     audio.setAttribute("playsinline", "");
+    audio.volume = 0.9;
+    audioRef.current = audio;
 
     function handlePlay() {
       setPlaying(true);
@@ -327,82 +310,30 @@ function useOceanMelody(): {
     function handlePause() {
       setPlaying(false);
     }
-    const audioEl = audio;
-    audioEl.addEventListener("play", handlePlay);
-    audioEl.addEventListener("pause", handlePause);
+    audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
 
-    function playReal() {
-      if (mutedRef.current) return;
+    function playSafely() {
       try {
-        const result = audioEl.play() as unknown as Promise<void> | undefined;
-        result?.catch(() => {
-          // Blocked again (e.g. iOS revoked it): reset unlock so the next
-          // genuine tap (touchend/click) can retry the whole sequence.
-          unlockedRef.current = false;
-        });
+        const result = audio.play() as unknown as Promise<void> | undefined;
+        result?.catch(() => {});
       } catch {
-        unlockedRef.current = false;
-      }
-    }
-
-    // ONE-TIME unlock: play a tiny silent WAV inside a genuine user gesture
-    // (touchend/click — NOT touchstart/pointerdown, which iOS does not count
-    // as activation for audio). WebKit then marks THIS element allowed for
-    // the rest of the session, so the real song can play right after.
-    function unlockOnce() {
-      if (unlockedRef.current || mutedRef.current) return;
-      const el = audioRef.current;
-      if (!el) return;
-      const prevSrc = el.src;
-      el.muted = true;
-      el.src = SILENT_WAV_DATA_URI;
-      let settled = false;
-      const finish = (ok: boolean) => {
-        if (settled) return;
-        settled = true;
-        el.removeEventListener("playing", onPlaying);
-        el.removeEventListener("error", onError);
-        if (ok) {
-          unlockedRef.current = true;
-          try { el.pause(); } catch { /* noop */ }
-          el.currentTime = 0;
-        }
-        el.muted = false;
-        el.src = prevSrc;
-        el.load();
-        if (!mutedRef.current) playReal();
-      };
-      function onPlaying() { finish(true); }
-      function onError() { finish(false); }
-      el.addEventListener("playing", onPlaying);
-      el.addEventListener("error", onError);
-      try {
-        const played = el.play() as unknown as Promise<void> | undefined;
-        played?.catch(() => finish(false));
-        // Safety net for browsers that resolve play() without firing
-        // "playing" promptly.
-        window.setTimeout(() => finish(unlockedRef.current), 600);
-      } catch {
-        finish(false);
+        // Ignore playback errors in restricted contexts.
       }
     }
 
     function tryStart() {
       if (mutedRef.current) return;
-      if (unlockedRef.current) playReal();
-      else unlockOnce();
+      if (audio.paused) playSafely();
     }
 
-    // touchend + click are the events that grant user activation on iOS;
-    // touchstart/pointerdown do not. Keydown covers desktop keyboards.
-    const opts: AddEventListenerOptions = { passive: true };
-    window.addEventListener("touchend", tryStart, opts);
-    window.addEventListener("click", tryStart);
+    window.addEventListener("pointerdown", tryStart, { passive: true });
+    window.addEventListener("touchstart", tryStart, { passive: true });
     window.addEventListener("keydown", tryStart);
 
     return () => {
-      window.removeEventListener("touchend", tryStart);
-      window.removeEventListener("click", tryStart);
+      window.removeEventListener("pointerdown", tryStart);
+      window.removeEventListener("touchstart", tryStart);
       window.removeEventListener("keydown", tryStart);
       audio.removeEventListener("play", handlePlay);
       audio.removeEventListener("pause", handlePause);
@@ -414,69 +345,6 @@ function useOceanMelody(): {
       audioRef.current = null;
     };
   }, []);
-
-  function unlockAndPlay() {
-    if (mutedRef.current) return;
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (unlockedRef.current) {
-      if (audio.paused) {
-        try {
-          const result = audio.play() as unknown as Promise<void> | undefined;
-          result?.catch(() => {
-            unlockedRef.current = false;
-          });
-        } catch {
-          unlockedRef.current = false;
-        }
-      }
-      return;
-    }
-    // Not unlocked yet: run the silent-WAV unlock directly. This call
-    // happens synchronously inside the envelope's real click handler (or the
-    // sound toggle's), which iOS counts as user activation.
-    const el = audio;
-    const prevSrc = el.src;
-    el.muted = true;
-    el.src = SILENT_WAV_DATA_URI;
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      el.removeEventListener("playing", done);
-      el.removeEventListener("error", done);
-      try { el.pause(); } catch { /* noop */ }
-      el.currentTime = 0;
-      el.muted = false;
-      el.src = prevSrc;
-      el.load();
-      if (!mutedRef.current) {
-        try {
-          const result = el.play() as unknown as Promise<void> | undefined;
-          result?.catch(() => {
-            unlockedRef.current = false;
-          });
-        } catch {
-          unlockedRef.current = false;
-        }
-      }
-    };
-    function done() {
-      unlockedRef.current = true;
-      finish();
-    }
-    el.addEventListener("playing", done);
-    el.addEventListener("error", done);
-    try {
-      const played = el.play() as unknown as Promise<void> | undefined;
-      played?.catch(() => {
-        // Unlock failed this tap; a later real tap will retry.
-      });
-      window.setTimeout(finish, 600);
-    } catch {
-      finish();
-    }
-  }
 
   function toggleSound() {
     const next = !mutedRef.current;
@@ -490,27 +358,23 @@ function useOceanMelody(): {
       } catch {
         /* noop */
       }
-    } else if (unlockedRef.current) {
+    } else {
       try {
         const result = audio.play() as unknown as Promise<void> | undefined;
         result?.catch(() => {
           mutedRef.current = true;
           setMuted(true);
-          unlockedRef.current = false;
         });
       } catch {
         mutedRef.current = true;
         setMuted(true);
-        unlockedRef.current = false;
       }
-    } else {
-      // First manual enable: run the same unlock as a tap on the envelope.
-      unlockAndPlay();
     }
   }
 
-  return { isPlaying: playing, toggleSound, unlockAndPlay };
+  return [playing, toggleSound];
 }
+
 function ScaleDisplayText({
   text,
   width,
@@ -1094,7 +958,7 @@ export function InvitationPage() {
   const envelopeTimersRef = useRef<number[]>([]);
   const cardRef = useRef<HTMLElement | null>(null);
 
-  const { isPlaying: soundPlaying, toggleSound, unlockAndPlay } = useOceanMelody();
+  const [soundPlaying, toggleSound] = useOceanMelody();
 
   useEffect(() => {
     setSiteUrl(window.location.href);
@@ -1144,7 +1008,6 @@ export function InvitationPage() {
 
   function handleOpenEnvelope() {
     if (envelopeState !== "sealed") return;
-    unlockAndPlay();
     let reduced = false;
     try {
       reduced =
