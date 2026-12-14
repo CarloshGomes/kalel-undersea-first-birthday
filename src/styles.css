@@ -985,6 +985,7 @@ button:focus-visible {
   max-width: 400px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 22px;
   background: #ffffff;
   border: 1.5px solid oklch(0.88 0.03 215);
@@ -1056,12 +1057,6 @@ button:focus-visible {
   text-align: left;
 }
 
-.rsvp-names-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .rsvp-label {
   font-family: var(--font-body);
   font-size: 12px;
@@ -1114,63 +1109,6 @@ button:focus-visible {
 .rsvp-toggle-btn.is-active {
   background: var(--accent);
   border-color: var(--sea-blue);
-  color: var(--ribbon-ink);
-}
-
-.rsvp-counters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.rsvp-counter-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: oklch(0.975 0.012 215);
-  border: 1px solid oklch(0.88 0.03 215);
-}
-
-.rsvp-counter-label {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--olive-text);
-}
-
-.rsvp-counter-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.rsvp-step-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid oklch(0.8 0.045 215);
-  background: #ffffff;
-  color: var(--ribbon-ink);
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  line-height: 1;
-}
-
-.rsvp-step-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.rsvp-counter-value {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
   color: var(--ribbon-ink);
 }
 
@@ -1634,33 +1572,28 @@ button:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  .ocean-caustic,
+  .ocean-sunray {
+    animation: none !important;
+  }
 }
 
-/* --- Animated waves, submarine, occasional shark, swimming turtle --- */
+/* --- Animated waves, occasional shark, swimming turtle --- */
 .invitation-page { --invite-accent: #7ebbd8; }
 .ocean-waves { position:absolute; top:0; left:0; width:100%; height:56px; opacity:.55; pointer-events:none; }
 .ocean-waves .wave-back { fill: oklch(0.84 0.06 212 / 0.55); animation: wave-shift 9s ease-in-out infinite; }
 .ocean-waves .wave-front { fill: oklch(0.74 0.08 216 / 0.5); animation: wave-shift 6.5s ease-in-out infinite reverse; }
 @keyframes wave-shift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-14px); } }
 
-.char-submarine { position:absolute; top:47%; left:-46%; width:42%; height:auto; z-index:1; opacity:.96; will-change: transform; animation: submarine-cross 34s linear infinite; }
-@keyframes submarine-cross {
-  0% { transform: translateX(0) translateY(0) rotate(0deg); opacity:0; }
-  4% { opacity:.96; }
-  25% { transform: translateX(165%) translateY(-9px) rotate(-1.5deg); }
-  50% { transform: translateX(330%) translateY(5px) rotate(1.2deg); }
-  75% { transform: translateX(495%) translateY(-7px) rotate(-1deg); }
-  96% { opacity:.96; }
-  100% { transform: translateX(645%) translateY(2px) rotate(0deg); opacity:0; }
-}
-
-.char-shark { position:absolute; top:63%; right:-48%; width:40%; height:auto; z-index:1; opacity:0; will-change: transform, opacity; animation: shark-appear 38s ease-in-out infinite; }
+.char-shark { position:absolute; top:63%; right:-48%; width:40%; height:auto; z-index:2; opacity:0; will-change: transform, opacity; animation: shark-appear 38s linear infinite; }
 @keyframes shark-appear {
   0%, 58% { transform: translateX(0) translateY(6px) rotate(1deg); opacity:0; }
-  63% { opacity:.94; }
-  72% { transform: translateX(-46%) translateY(-8px) rotate(-2deg); opacity:.94; }
-  82% { transform: translateX(-95%) translateY(2px) rotate(1deg); opacity:.94; }
-  88%, 100% { transform: translateX(-135%) translateY(8px) rotate(0deg); opacity:0; }
+  60% { opacity:.94; }
+  70% { transform: translateX(-90%) translateY(-8px) rotate(-2deg); opacity:.94; }
+  78% { transform: translateX(-180%) translateY(2px) rotate(1deg); opacity:.94; }
+  84% { transform: translateX(-270%) translateY(-6px) rotate(-1deg); opacity:.94; }
+  88% { transform: translateX(-360%) translateY(4px) rotate(0deg); opacity:0; }
+  100% { transform: translateX(-360%) translateY(4px) rotate(0deg); opacity:0; }
 }
 
 .char-turtle-swim { right:auto !important; left:-24%; top:56%; width:20%; animation: turtle-swim 46s ease-in-out infinite !important; }
@@ -1743,8 +1676,8 @@ button:focus-visible {
   border-radius: 14px;
   background:
     linear-gradient(160deg,
-      oklch(0.87 0.052 210 / 0) 0%, oklch(0.63 0.07 216 / 0.16) 100%),
-    linear-gradient(160deg, oklch(0.86 0.05 210), oklch(0.78 0.06 214));
+      rgba(255,255,255,0) 0%, rgba(205,225,238,0.35) 100%),
+    linear-gradient(160deg, #ffffff, #f3f8fb);
 }
 
 .envelope-letter {
@@ -1775,6 +1708,13 @@ button:focus-visible {
 .envelope-overlay.is-letter-out .envelope-letter,
 .envelope-overlay.is-leaving .envelope-letter { transform: translateY(-58%); }
 
+.envelope-letter-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  padding: 0 10%;
+}
 .envelope-letter-whale {
   width: 26%;
   height: auto;
@@ -1803,31 +1743,38 @@ button:focus-visible {
   overflow: hidden;
   background:
     linear-gradient(118deg,
-      oklch(0.88 0.05 212 / 0) 0%, oklch(0.68 0.06 216 / 0.22) 55%, oklch(0.6 0.055 218 / 0.16) 100%),
-    linear-gradient(160deg, oklch(0.84 0.055 212), oklch(0.75 0.065 216));
+      rgba(255,255,255,0) 0%, rgba(205,225,238,0.12) 55%, rgba(190,214,232,0.2) 100%),
+    linear-gradient(160deg, #ffffff, #f0f6fa);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-    inset 0 -18px 30px oklch(0.6 0.05 215 / 0.25),
-    inset 0 10px 22px rgba(255, 255, 255, 0.35),
-    inset 0 0 0 6px rgba(255, 255, 255, 0.12);
+    inset 0 0 0 1px rgba(190, 212, 230, 0.7),
+    inset 0 -18px 30px rgba(180, 205, 225, 0.25),
+    inset 0 10px 22px rgba(255, 255, 255, 0.6),
+    inset 0 0 0 6px rgba(235, 244, 250, 0.5);
 }
 .envelope-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.envelope-addressee {
+/* Paper grain over envelope & letter (subtle fibre texture) */
+.envelope-back::after,
+.envelope-body::after,
+.envelope-letter::after,
+.envelope-flap::after {
+  content: "";
   position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  max-width: 88%;
-  font-family: var(--font-display);
-  font-size: clamp(15px, 4.2vw, 19px);
-  font-weight: 600;
-  color: #ffffff;
-  text-align: center;
-  text-shadow: 0 1px 4px oklch(0.45 0.06 215 / 0.45);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
+.envelope-letter-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+  width: 38%;
+}
+.envelope-letter-lines svg { width: 100%; height: 7px; }
+.envelope-letter-lines svg:last-child { width: 72%; }
 
 .envelope-flap {
   position: absolute;
@@ -1839,7 +1786,7 @@ button:focus-visible {
   border-radius: 14px 14px 0 0;
   background:
     linear-gradient(180deg,
-      oklch(0.9 0.048 210) 0%, oklch(0.83 0.058 214) 70%, oklch(0.79 0.06 215) 100%);
+      #ffffff 0%, #f7fbfd 70%, #eef5f9 100%);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   filter: drop-shadow(0 3px 3px oklch(0.55 0.05 215 / 0.35));
   transform-origin: top center;
@@ -1850,83 +1797,41 @@ button:focus-visible {
 .envelope-overlay.is-letter-out .envelope-flap,
 .envelope-overlay.is-leaving .envelope-flap { transform: rotateX(180deg); opacity: 0.25; }
 
-.envelope-seal {
+.envelope-shell-seal {
   position: absolute;
   left: 50%;
   top: 56%;
   transform: translate(-50%, -50%);
   z-index: 4;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 28%, #f8ecd0 0%, #f0dcab 26%, #dcba7c 55%, #bf9b52 82%, #a57f39 100%);
-  box-shadow:
-    0 5px 12px oklch(0.45 0.08 80 / 0.42),
-    inset 0 1px 2px rgba(255, 255, 255, 0.85),
-    inset 0 -3px 6px rgba(122, 92, 32, 0.45),
-    inset 0 0 0 1px rgba(138, 100, 32, 0.45);
+  width: 92px;
+  height: 92px;
   display: grid;
   place-items: center;
+  filter:
+    drop-shadow(0 6px 9px oklch(0.45 0.05 215 / 0.45))
+    drop-shadow(0 1px 1px oklch(0.4 0.04 215 / 0.3));
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
-.envelope-seal::before {
-  content: "";
+.envelope-shell-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.envelope-letter-fish {
   position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(138, 100, 32, 0.55);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.75),
-    0 1px 0 rgba(255, 255, 255, 0.5);
+  height: auto;
+  opacity: 0.92;
+  pointer-events: none;
+  animation-name: letter-fish-swim;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
-.envelope-stamp {
-  position: absolute;
-  top: 9%;
-  right: 7%;
-  z-index: 3;
-  width: 44px;
-  height: 52px;
-  padding: 3px;
-  background: repeating-conic-gradient(from 45deg, #fdfdf8 0deg 90deg, #e9f2f8 90deg 180deg);
-  background-size: 8px 8px;
-  border-radius: 2px;
-  box-shadow: 0 2px 5px oklch(0.5 0.04 215 / 0.3);
-  transform: rotate(3deg);
+@keyframes letter-fish-swim {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(var(--drift, 18px), -6px); }
+  50% { transform: translate(calc(var(--drift, 18px) * 0.4), 4px); }
+  75% { transform: translate(calc(var(--drift, 18px) * -0.4), -3px); }
 }
-.envelope-stamp-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(circle at 50% 72%, rgba(255,255,255,0.85) 0 18%, rgba(255,255,255,0) 45%),
-    linear-gradient(180deg, #a8d9f0 0%, #d9f2fd 55%, #f3e9d2 100%);
-}
-.envelope-seal::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 2px solid oklch(0.78 0.08 85 / 0.65);
-  animation: seal-pulse 2s ease-out infinite;
-}
-.envelope-seal-letter {
-  position: relative;
-  z-index: 1;
-  font-family: var(--font-script);
-  font-size: 34px;
-  font-weight: 400;
-  line-height: 1;
-  padding-top: 2px;
-  color: #7c581a;
-  text-shadow:
-    0 1px 0 rgba(255, 244, 214, 0.9),
-    0 -1px 1px rgba(90, 64, 16, 0.55);
-}
-.envelope-overlay.is-opening .envelope-seal,
-.envelope-overlay.is-letter-out .envelope-seal,
-.envelope-overlay.is-leaving .envelope-seal {
-  transform: translate(-50%, -50%) scale(1.35);
+.envelope-overlay.is-opening .envelope-shell-seal,
+.envelope-overlay.is-letter-out .envelope-shell-seal,
+.envelope-overlay.is-leaving .envelope-shell-seal {
+  transform: translate(-50%, -50%) scale(1.3);
   opacity: 0;
 }
 .seal-particle {
@@ -1964,6 +1869,15 @@ button:focus-visible {
   animation: envelope-bob 2.4s ease-in-out infinite;
 }
 
+.envelope-screen-fish {
+  position: absolute;
+  height: auto;
+  opacity: 0.92;
+  pointer-events: none;
+  animation-name: letter-fish-swim;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
 .envelope-fish { position: absolute; height: auto; opacity: 0.9; animation: gentle-float 5.5s ease-in-out infinite; pointer-events: none; }
 .envelope-fish-1 { top: 12%; left: 6%; width: 42px; }
 .envelope-fish-2 { top: 22%; right: 7%; width: 38px; animation-delay: -2s; }
@@ -1972,10 +1886,6 @@ button:focus-visible {
 @keyframes envelope-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
-}
-@keyframes seal-pulse {
-  0% { transform: scale(0.85); opacity: 0.9; }
-  100% { transform: scale(1.35); opacity: 0; }
 }
 @keyframes seal-burst {
   0% { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(0) scale(1); }
@@ -1991,6 +1901,5 @@ button:focus-visible {
 
 @media (max-width: 380px) {
   .envelope-stage { width: min(300px, 84vw); }
-  .envelope-seal { width: 56px; height: 56px; }
-  .envelope-seal-letter { font-size: 23px; }
+  .envelope-shell-seal { width: 74px; height: 74px; }
 }

@@ -20,8 +20,8 @@ describe("InvitationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Sugestões de presente/i }));
 
     expect(screen.getByRole("heading", { name: "Sugestões de Presente" })).toBeInTheDocument();
-    expect(screen.getByText("ROUPAS TAM: 2 ou 3")).toBeInTheDocument();
-    expect(screen.getByText("CALÇADOS DO Nº 20 AO 23")).toBeInTheDocument();
+    expect(screen.getByText("ROUPA TAM: 2 ou 3")).toBeInTheDocument();
+    expect(screen.getByText("CALÇADO DO Nº 20 AO 23")).toBeInTheDocument();
     expect(screen.getByText("BRINQUEDO")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Voltar ao convite/i }));
@@ -35,11 +35,17 @@ describe("InvitationPage", () => {
     const envelopeBtn = screen.getByRole("button", { name: "Abrir o convite" });
     expect(envelopeBtn).toBeInTheDocument();
     expect(screen.getByText("Você recebeu um convite")).toBeInTheDocument();
-    expect(screen.getByText("Para você")).toBeInTheDocument();
+    expect(document.querySelectorAll(".envelope-shell-img").length).toBe(1);
+    expect(document.querySelectorAll(".envelope-letter-fish").length).toBe(24);
+    expect(document.querySelectorAll(".envelope-screen-fish").length).toBe(24);
+    expect(screen.queryByText("K", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("Para você")).not.toBeInTheDocument();
     expect(screen.getByText("Toque no envelope para abrir")).toBeInTheDocument();
 
     fireEvent.click(envelopeBtn);
-    act(() => { vi.advanceTimersByTime(2100); });
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
 
     expect(screen.queryByRole("button", { name: "Abrir o convite" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Kalel" })).toBeInTheDocument();
@@ -71,37 +77,21 @@ describe("InvitationPage", () => {
     expect(screen.getByText("Convite especial para Tia Ana")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Confirmar presença/i }));
-    
-    // starts at zero: no companion/child name fields yet
-    expect(screen.queryByLabelText(/Nome do acompanhante/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Nome da criança/i)).not.toBeInTheDocument();
-    expect(decodeURIComponent(screen.getByRole("link", { name: /Confirmar pelo WhatsApp/i }).getAttribute("href") ?? "")).toContain("(somente eu)");
-
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar acompanhantes" }));
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar acompanhantes" }));
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar crianças" }));
-    fireEvent.change(screen.getByLabelText(/Nome do acompanhante 1/i), { target: { value: "Tio Carlos" } });
-    fireEvent.change(screen.getByLabelText(/Nome do acompanhante 2/i), { target: { value: "Tia Paula" } });
-    fireEvent.change(screen.getByLabelText(/Nome da criança/i), { target: { value: "Miguel" } });
 
     const rsvpLink = screen.getByRole("link", { name: /Confirmar pelo WhatsApp/i });
     const href = rsvpLink.getAttribute("href") ?? "";
     const decoded = decodeURIComponent(href);
 
     expect(href).toContain("https://wa.me/5565993380309?text=");
-    expect(decoded).toContain("Vou comparecer (2 acompanhantes e 1 criança)");
+    expect(decoded).toContain("Olá! Quero confirmar minha presença no dia 21/01/2027, às 19h30.");
     expect(decoded).toContain("Nome: Tia Ana");
-    expect(decoded).toContain("Acompanhantes:");
-    expect(decoded).toContain("- Tio Carlos");
-    expect(decoded).toContain("- Tia Paula");
-    expect(decoded).toContain("Criança: Miguel");
     expect(decoded).toContain("Convite: http://localhost");
 
     fireEvent.click(screen.getByRole("button", { name: "Não poderei ir" }));
     const declinedDecoded = decodeURIComponent(
       screen.getByRole("link", { name: /Confirmar pelo WhatsApp/i }).getAttribute("href") ?? "",
     );
-    expect(declinedDecoded).toContain("Infelizmente não poderei comparecer");
+    expect(declinedDecoded).toContain("Infelizmente não poderei ir");
   });
 
   it("toggles the ambient sound on and off", () => {
@@ -122,8 +112,7 @@ describe("RSVP and personal invite helpers", () => {
     const url = buildWhatsappRsvpUrl({
       guestName: "",
       attending: true,
-      adults: 1,
-      children: 0,
+
       siteUrl: "https://convite.exemplo.com/",
     });
     const decoded = decodeURIComponent(url);

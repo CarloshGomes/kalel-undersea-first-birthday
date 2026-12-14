@@ -7,7 +7,7 @@ import {
   Check,
   Copy,
   Download,
-    MailOpen,
+  MailOpen,
   MapPin,
   Sparkles,
   Volume2,
@@ -30,7 +30,6 @@ import seabedImg from "@/assets/illustrations/seabed.webp";
 import seahorseImg from "@/assets/illustrations/seahorse.webp";
 import shellImg from "@/assets/illustrations/shell.webp";
 import sharkImg from "@/assets/illustrations/shark.webp";
-import submarineImg from "@/assets/illustrations/submarine.webp";
 import turtleImg from "@/assets/illustrations/turtle.webp";
 import whaleImg from "@/assets/illustrations/whale.webp";
 
@@ -87,7 +86,6 @@ export interface InvitationConfig {
   backgroundImageUrl: string;
   /** Accent colour for buttons/ribbons */
   accentColor: string;
-  showSubmarine: boolean;
   showShark: boolean;
   gifts: GiftSuggestion[];
 }
@@ -105,21 +103,33 @@ export const DEFAULT_CONFIG: InvitationConfig = {
   welcomeText: "O fundo do mar está em festa e você é o nosso convidado especial!",
   backgroundImageUrl: "",
   accentColor: "#7ebbd8",
-  showSubmarine: true,
   showShark: true,
   gifts: [
-    { title: "ROUPAS TAM: 2 ou 3" },
-    { title: "CALÇADOS DO Nº 20 AO 23" },
+    { title: "ROUPA TAM: 2 ou 3" },
+    { title: "CALÇADO DO Nº 20 AO 23" },
     { title: "BRINQUEDO" },
   ],
 };
 
 /** "2027-01-21" -> { day: "21", month: "01", short: "21.01", year: 2027 } */
-export function parseEventDate(iso: string): { day: string; month: string; short: string; full: string; year: number } {
+export function parseEventDate(iso: string): {
+  day: string;
+  month: string;
+  short: string;
+  full: string;
+  year: number;
+} {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return { day: "21", month: "01", short: "21.01", full: "21/01/2027", year: 2027 };
+  if (!m || !m[1] || !m[2] || !m[3])
+    return { day: "21", month: "01", short: "21.01", full: "21/01/2027", year: 2027 };
   const [, year, month, day] = m;
-  return { day, month, short: `${day}.${month}`, full: `${day}/${month}/${year}`, year: Number(year) };
+  return {
+    day,
+    month,
+    short: `${day}.${month}`,
+    full: `${day}/${month}/${year}`,
+    year: Number(year),
+  };
 }
 
 /** Weekday label in pt-BR from the ISO date, e.g. "Quinta-feira" */
@@ -155,11 +165,7 @@ const STAR_ACCENTS: ReadonlyArray<{ top: string; left?: string; right?: string; 
 export interface RsvpPayload {
   guestName: string;
   attending: boolean;
-  adults: number;
-  children: number;
   siteUrl: string;
-  companionNames?: string[];
-  childNames?: string[];
   /** Optional override; defaults keep the published Kalel invite unchanged */
   config?: InvitationConfig;
 }
@@ -167,46 +173,16 @@ export interface RsvpPayload {
 export function buildWhatsappRsvpUrl({
   guestName,
   attending,
-  adults,
-  children,
   siteUrl,
-  companionNames = [],
-  childNames = [],
   config = DEFAULT_CONFIG,
 }: RsvpPayload): string {
   const trimmedName = guestName.trim();
-  const companionList = companionNames.map((n) => n.trim()).filter(Boolean);
-  const childList = childNames.map((n) => n.trim()).filter(Boolean);
   const d = parseEventDate(config.eventDateISO);
   const when = `${d.full}, às ${formatTimeLabel(config.eventTime)}`;
-  const peopleParts: string[] = [];
-  if (adults > 0)
-    peopleParts.push(`${adults} ${adults === 1 ? "acompanhante" : "acompanhantes"}`);
-  if (children > 0)
-    peopleParts.push(`${children} ${children === 1 ? "criança" : "crianças"}`);
-  const peopleSummary = peopleParts.length > 0 ? peopleParts.join(" e ") : "somente eu";
 
   const lines = attending
-    ? [
-        `Olá! Quero confirmar minha presença no aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}, em ${when}.`,
-        `Presença: Vou comparecer (${peopleSummary})`,
-      ]
-    : [
-        `Olá! Infelizmente não poderei comparecer ao aniversário de ${config.ageNumber} ano${config.ageNumber === 1 ? "" : "s"} do ${config.childName}, em ${when}. Desejo um dia lindo!`,
-      ];
-
-  if (attending && companionList.length === 1) {
-    lines.push(`Acompanhante: ${companionList[0]}`);
-  } else if (attending && companionList.length > 1) {
-    lines.push("Acompanhantes:");
-    companionList.forEach((n) => lines.push(`- ${n}`));
-  }
-  if (attending && childList.length === 1) {
-    lines.push(`Criança: ${childList[0]}`);
-  } else if (attending && childList.length > 1) {
-    lines.push("Criança(s):");
-    childList.forEach((n) => lines.push(`- ${n}`));
-  }
+    ? [`Olá! Quero confirmar minha presença no dia ${when}.`]
+    : ["Infelizmente não poderei ir"];
 
   if (trimmedName) {
     lines.push(`Nome: ${trimmedName}`);
@@ -284,7 +260,8 @@ function downloadCalendarIcs(config: InvitationConfig = DEFAULT_CONFIG) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Revoking immediately can cancel the download in some mobile browsers.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function getCountdownLabel(now: Date, config: InvitationConfig = DEFAULT_CONFIG): string {
@@ -343,7 +320,11 @@ function useOceanMelody(): [boolean, () => void] {
     controlsRef.current = {
       start: tryStart,
       pause: () => {
-        try { audio.pause(); } catch { /* noop */ }
+        try {
+          audio.pause();
+        } catch {
+          /* noop */
+        }
       },
     };
 
@@ -355,7 +336,11 @@ function useOceanMelody(): [boolean, () => void] {
       window.removeEventListener("pointerdown", tryStart);
       window.removeEventListener("touchstart", tryStart);
       window.removeEventListener("keydown", tryStart);
-      try { audio.pause(); } catch { /* noop */ }
+      try {
+        audio.pause();
+      } catch {
+        /* noop */
+      }
       audioRef.current = null;
       controlsRef.current = null;
     };
@@ -486,7 +471,15 @@ function AgeBanner({ label }: { label: string }) {
   );
 }
 
-function GiftRibbon({ title, subtitle, accentColor = "#7ebbd8" }: { title: string; subtitle?: string | undefined; accentColor?: string }) {
+function GiftRibbon({
+  title,
+  subtitle,
+  accentColor = "#7ebbd8",
+}: {
+  title: string;
+  subtitle?: string | undefined;
+  accentColor?: string;
+}) {
   const gradId = `ribbon-blue-${useId().replace(/:/g, "")}`;
   return (
     <div className="gift-ribbon-item">
@@ -592,14 +585,25 @@ function CheckOnlyIcon() {
 
 function OceanBackdrop() {
   return (
-    <div className="ocean-backdrop" aria-hidden="true">
+    <span className="ocean-backdrop" aria-hidden="true">
       <div className="ocean-sunray sunray-1" />
       <div className="ocean-sunray sunray-2" />
       <div className="ocean-sunray sunray-3" />
       <div className="ocean-caustic" />
-      <svg className="ocean-waves" viewBox="0 0 860 60" preserveAspectRatio="none" aria-hidden="true">
-        <path className="wave wave-back" d="M0 34 Q54 12 108 34 T216 34 T324 34 T432 34 T540 34 T648 34 T756 34 T864 34 L864 60 L0 60 Z" />
-        <path className="wave wave-front" d="M0 42 Q54 22 108 42 T216 42 T324 42 T432 42 T540 42 T648 42 T756 42 T864 42 L864 60 L0 60 Z" />
+      <svg
+        className="ocean-waves"
+        viewBox="0 0 860 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          className="wave wave-back"
+          d="M0 34 Q54 12 108 34 T216 34 T324 34 T432 34 T540 34 T648 34 T756 34 T864 34 L864 60 L0 60 Z"
+        />
+        <path
+          className="wave wave-front"
+          d="M0 42 Q54 22 108 42 T216 42 T324 42 T432 42 T540 42 T648 42 T756 42 T864 42 L864 60 L0 60 Z"
+        />
       </svg>
       <span className="rising-bubble rb-1" />
       <span className="rising-bubble rb-2" />
@@ -607,13 +611,19 @@ function OceanBackdrop() {
       <span className="rising-bubble rb-4" />
       <span className="rising-bubble rb-5" />
       <span className="rising-bubble rb-6" />
-    </div>
+    </span>
   );
 }
 
 const decorImgProps = { loading: "lazy", decoding: "async" } as const;
 
-function CardDecorations({ isGiftsView, config }: { isGiftsView: boolean; config: InvitationConfig }) {
+function CardDecorations({
+  isGiftsView,
+  config,
+}: {
+  isGiftsView: boolean;
+  config: InvitationConfig;
+}) {
   return (
     <div className="decor-layer" aria-hidden="true">
       <img className="foliage-left" src={foliageLeftImg} alt="" {...decorImgProps} />
@@ -671,13 +681,12 @@ function CardDecorations({ isGiftsView, config }: { isGiftsView: boolean; config
         </svg>
       ))}
 
-      {config.showSubmarine && (
-        <img className="char-submarine" src={submarineImg} alt="" {...decorImgProps} />
-      )}
       {config.showShark && <img className="char-shark" src={sharkImg} alt="" {...decorImgProps} />}
       <img className="char-jellyfish" src={jellyfishImg} alt="" {...decorImgProps} />
       <img className="char-seahorse" src={seahorseImg} alt="" {...decorImgProps} />
-      {!isGiftsView && <img className="char-turtle char-turtle-swim" src={turtleImg} alt="" {...decorImgProps} />}
+      {!isGiftsView && (
+        <img className="char-turtle char-turtle-swim" src={turtleImg} alt="" {...decorImgProps} />
+      )}
     </div>
   );
 }
@@ -697,20 +706,95 @@ function SeabedScene({ isGiftsView }: { isGiftsView: boolean }) {
   );
 }
 
-
 type EnvelopeState = "sealed" | "opening" | "letter-out" | "leaving" | "open";
 
 function EnvelopeOpening({
   state,
-  guestName,
   dateLabel,
   onOpen,
 }: {
   state: EnvelopeState;
-  guestName: string;
   dateLabel: string;
   onOpen: () => void;
 }) {
+  // Random sea life on the screen around the envelope — new layout every visit:
+  // 20 little fish plus a whale, octopus, shark and turtle.
+  const [screenFish] = useState(() => {
+    const rand = (min: number, max: number) => Math.round(min + Math.random() * (max - min));
+    const sources = [fishYellowImg, fishCoralImg, fishBlueImg];
+    const fish = Array.from({ length: 20 }, () => {
+      // Keep the centre clear so the envelope and title stay readable.
+      const upper = Math.random() > 0.5;
+      return {
+        top: upper ? `${rand(2, 22)}%` : `${rand(66, 92)}%`,
+        left: `${rand(1, 88)}%`,
+        src: sources[rand(0, sources.length - 1)] ?? fishYellowImg,
+        width: rand(24, 46),
+        duration: rand(45, 100) / 10,
+        delay: -rand(0, 90) / 10,
+        drift: rand(14, 36),
+        flipped: Math.random() > 0.5,
+      };
+    });
+    const corners = [
+      { top: "6%", left: "4%" },
+      { top: "8%", left: "74%" },
+      { top: "78%", left: "5%" },
+      { top: "80%", left: "72%" },
+    ].sort(() => Math.random() - 0.5);
+    const specials = [
+      { src: whaleImg, width: rand(84, 108) },
+      { src: octopusImg, width: rand(64, 84) },
+      { src: sharkImg, width: rand(108, 138) },
+      { src: turtleImg, width: rand(78, 98) },
+    ].map((special, idx) => ({
+      ...special,
+      top: corners[idx]?.top ?? "8%",
+      left: corners[idx]?.left ?? "8%",
+      duration: rand(80, 140) / 10,
+      delay: -rand(0, 90) / 10,
+      drift: rand(12, 26),
+      flipped: Math.random() > 0.5,
+    }));
+    return [...fish, ...specials];
+  });
+  // Random sea life on the letter — new layout on every visit:
+  // 20 little fish plus a whale, octopus, shark and turtle.
+  const [letterFish] = useState(() => {
+    const rand = (min: number, max: number) => Math.round(min + Math.random() * (max - min));
+    const sources = [fishYellowImg, fishCoralImg, fishBlueImg];
+    const fish = Array.from({ length: 20 }, () => ({
+      top: `${rand(3, 82)}%`,
+      left: `${rand(1, 78)}%`,
+      src: sources[rand(0, sources.length - 1)] ?? fishYellowImg,
+      width: rand(18, 34),
+      duration: rand(40, 90) / 10,
+      delay: -rand(0, 80) / 10,
+      drift: rand(12, 32),
+      flipped: Math.random() > 0.5,
+    }));
+    const corners = [
+      { top: "5%", left: "3%" },
+      { top: "6%", left: "64%" },
+      { top: "62%", left: "4%" },
+      { top: "64%", left: "62%" },
+    ].sort(() => Math.random() - 0.5);
+    const specials = [
+      { src: whaleImg, width: rand(58, 76) },
+      { src: octopusImg, width: rand(44, 58) },
+      { src: sharkImg, width: rand(72, 92) },
+      { src: turtleImg, width: rand(52, 68) },
+    ].map((special, idx) => ({
+      ...special,
+      top: corners[idx]?.top ?? "10%",
+      left: corners[idx]?.left ?? "10%",
+      duration: rand(70, 120) / 10,
+      delay: -rand(0, 80) / 10,
+      drift: rand(10, 22),
+      flipped: Math.random() > 0.5,
+    }));
+    return [...fish, ...specials];
+  });
   return (
     <button
       type="button"
@@ -721,32 +805,115 @@ function EnvelopeOpening({
       autoFocus={state === "sealed"}
     >
       <OceanBackdrop />
-      <img className="envelope-fish envelope-fish-1" src={fishYellowImg} alt="" {...decorImgProps} />
-      <img className="envelope-fish envelope-fish-2" src={fishCoralImg} alt="" {...decorImgProps} />
-      <img className="envelope-fish envelope-fish-3" src={fishBlueImg} alt="" {...decorImgProps} />
+      {screenFish.map((fish, idx) => (
+        <img
+          key={idx}
+          className="envelope-screen-fish"
+          src={fish.src}
+          alt=""
+          decoding="async"
+          style={
+            {
+              top: fish.top,
+              left: fish.left,
+              width: `${fish.width}px`,
+              "--drift": `${fish.drift}px`,
+              animationDuration: `${fish.duration}s`,
+              animationDelay: `${fish.delay}s`,
+              transform: fish.flipped ? "scaleX(-1)" : undefined,
+            } as React.CSSProperties
+          }
+        />
+      ))}
       <span className="envelope-content">
         <span className="envelope-kicker">Você recebeu um convite</span>
         <span className="envelope-stage" aria-hidden="true">
           <span className="envelope-back" />
           <span className="envelope-letter">
-            <img className="envelope-letter-whale" src={whaleImg} alt="" {...decorImgProps} />
+            {letterFish.map((fish, idx) => (
+              <img
+                key={idx}
+                className="envelope-letter-fish"
+                src={fish.src}
+                alt=""
+                decoding="async"
+                style={
+                  {
+                    top: fish.top,
+                    left: fish.left,
+                    width: `${fish.width}px`,
+                    "--drift": `${fish.drift}px`,
+                    animationDuration: `${fish.duration}s`,
+                    animationDelay: `${fish.delay}s`,
+                    transform: fish.flipped ? "scaleX(-1)" : undefined,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+            <span className="envelope-letter-top">
+              <img className="envelope-letter-whale" src={whaleImg} alt="" {...decorImgProps} />
+            </span>
             <span className="envelope-letter-script">Kalel faz 1 ano!</span>
             <span className="envelope-letter-date">{dateLabel}</span>
+            <span className="envelope-letter-lines" aria-hidden="true">
+              <svg viewBox="0 0 120 10" preserveAspectRatio="none">
+                <path
+                  d="M1 5 Q 10 1, 20 5 T 40 5 T 60 5 T 80 5 T 100 5 T 119 5"
+                  fill="none"
+                  stroke="rgba(96, 125, 60, 0.45)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <svg viewBox="0 0 84 10" preserveAspectRatio="none">
+                <path
+                  d="M1 5 Q 10 1, 20 5 T 40 5 T 60 5 T 83 5"
+                  fill="none"
+                  stroke="rgba(96, 125, 60, 0.38)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </span>
           <span className="envelope-body">
-            <svg className="envelope-lines" viewBox="0 0 340 227" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M2 68 L170 156 L338 68" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2" />
-              <path d="M2 225 L122 142" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="2" />
-              <path d="M338 225 L218 142" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="2" />
+            <svg
+              className="envelope-lines"
+              viewBox="0 0 340 227"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path d="M0 227 L170 118 L340 227 Z" fill="rgba(255,255,255,0.15)" />
+              <path d="M0 0 L0 227 L170 118 Z" fill="rgba(30,75,110,0.05)" />
+              <path d="M340 0 L340 227 L170 118 Z" fill="rgba(30,75,110,0.09)" />
+              <path
+                d="M2 68 L170 156 L338 68"
+                fill="none"
+                stroke="rgba(255,255,255,0.75)"
+                strokeWidth="2"
+              />
+              <path
+                d="M2 225 L122 142"
+                fill="none"
+                stroke="rgba(255,255,255,0.5)"
+                strokeWidth="2"
+              />
+              <path
+                d="M338 225 L218 142"
+                fill="none"
+                stroke="rgba(255,255,255,0.5)"
+                strokeWidth="2"
+              />
             </svg>
-            <span className="envelope-addressee">{guestName ? `Para ${guestName}` : "Para você"}</span>
           </span>
           <span className="envelope-flap" />
-          <span className="envelope-stamp" aria-hidden="true">
-            <span className="envelope-stamp-art" />
-          </span>
-          <span className="envelope-seal">
-            <span className="envelope-seal-letter">K</span>
+          <span className="envelope-shell-seal">
+            <img
+              className="envelope-shell-img"
+              src={shellImg}
+              alt=""
+              decoding="async"
+            />
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <i key={i} className="seal-particle" style={{ "--i": i } as React.CSSProperties} />
             ))}
@@ -768,13 +935,10 @@ export function InvitationPage() {
   const [guestName, setGuestName] = useState("");
   const [invitedParamName, setInvitedParamName] = useState("");
   const [attending, setAttending] = useState(true);
-  const [adults, setAdults] = useState(0);
-  const [children, setChildren] = useState(0);
-  const [companionNames, setCompanionNames] = useState<string[]>([]);
-  const [childNames, setChildNames] = useState<string[]>([]);
   const [siteUrl, setSiteUrl] = useState("");
   const [countdown, setCountdown] = useState("");
   const [copiedVenue, setCopiedVenue] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
   const [envelopeState, setEnvelopeState] = useState<EnvelopeState>("sealed");
   const envelopeTimersRef = useRef<number[]>([]);
   const cardRef = useRef<HTMLElement | null>(null);
@@ -792,7 +956,6 @@ export function InvitationPage() {
     }
   }, []);
 
-
   // Lock page scroll while the sealed envelope covers the invitation.
   useEffect(() => {
     if (envelopeState === "open") return;
@@ -807,6 +970,7 @@ export function InvitationPage() {
     return () => {
       envelopeTimersRef.current.forEach((id) => window.clearTimeout(id));
       envelopeTimersRef.current = [];
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
 
@@ -815,7 +979,11 @@ export function InvitationPage() {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "";
     const focusTimer = window.setTimeout(() => {
-      try { cardRef.current?.focus({ preventScroll: true }); } catch { /* noop */ }
+      try {
+        cardRef.current?.focus({ preventScroll: true });
+      } catch {
+        /* noop */
+      }
     }, 450);
     return () => {
       window.clearTimeout(focusTimer);
@@ -827,8 +995,12 @@ export function InvitationPage() {
     if (envelopeState !== "sealed") return;
     let reduced = false;
     try {
-      reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch { reduced = false; }
+      reduced =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      reduced = false;
+    }
     const later = (fn: () => void, ms: number) => {
       const id = window.setTimeout(fn, ms);
       envelopeTimersRef.current.push(id);
@@ -849,9 +1021,28 @@ export function InvitationPage() {
     try {
       await navigator.clipboard.writeText(`${config.venueName} — ${config.mapsUrl}`);
       setCopiedVenue(true);
-      window.setTimeout(() => setCopiedVenue(false), 2500);
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => setCopiedVenue(false), 2500);
     } catch {
-      // Ignore clipboard failures in restricted contexts
+      // Ignore clipboard failures in restricted contexts (e.g. insecure origin).
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = `${config.venueName} — ${config.mapsUrl}`;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand("copy");
+        textarea.remove();
+        if (ok) {
+          setCopiedVenue(true);
+          if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = window.setTimeout(() => setCopiedVenue(false), 2500);
+        }
+      } catch {
+        /* noop */
+      }
     }
   }
 
@@ -867,13 +1058,17 @@ export function InvitationPage() {
       style={
         {
           "--invite-accent": config.accentColor,
-          ...(config.backgroundImageUrl ? { backgroundImage: `url(${config.backgroundImageUrl})` } : {}),
+          ...(config.backgroundImageUrl
+            ? { backgroundImage: `url(${config.backgroundImageUrl})` }
+            : {}),
         } as React.CSSProperties
       }
     >
       <button
         type="button"
-        className={"sound-toggle" + (envelopeState !== "open" ? " sound-toggle-above-envelope" : "")}
+        className={
+          "sound-toggle" + (envelopeState !== "open" ? " sound-toggle-above-envelope" : "")
+        }
         onClick={toggleSound}
         aria-label={soundMuted ? "Ligar som do convite" : "Desligar som do convite"}
         aria-pressed={soundMuted}
@@ -927,6 +1122,7 @@ export function InvitationPage() {
 
             <div
               className="datetime-row"
+              role="group"
               aria-label={`Data e horário da festa: ${eventDate.day} de ${eventDate.month}, ${weekdayLabel}, às ${config.eventTime}`}
             >
               <div className="datetime-col">
@@ -997,8 +1193,6 @@ export function InvitationPage() {
                 </span>
               </button>
             </div>
-
-            <p className="tap-hint">Toque para abrir</p>
           </section>
         ) : (
           <section key="gifts" className="card-content">
@@ -1024,7 +1218,12 @@ export function InvitationPage() {
 
             <div className="gift-ribbons">
               {config.gifts.map((gift) => (
-                <GiftRibbon key={gift.title} title={gift.title} subtitle={gift.subtitle} accentColor={config.accentColor} />
+                <GiftRibbon
+                  key={gift.title}
+                  title={gift.title}
+                  subtitle={gift.subtitle}
+                  accentColor={config.accentColor}
+                />
               ))}
             </div>
 
@@ -1045,13 +1244,11 @@ export function InvitationPage() {
             <span>{countdown}</span>
           </div>
         )}
-
       </footer>
 
       {envelopeState !== "open" && (
         <EnvelopeOpening
           state={envelopeState}
-          guestName={invitedParamName}
           dateLabel={`${eventDate.short} · ${timeLabel}`}
           onOpen={handleOpenEnvelope}
         />
@@ -1065,11 +1262,7 @@ export function InvitationPage() {
       >
         <DialogContent className="invitation-dialog">
           <div className="dialog-symbol">
-{modal === "location" ? (
-              <MapPin size={26} />
-            ) : (
-              <Check size={26} strokeWidth={2.75} />
-            )}
+            {modal === "location" ? <MapPin size={26} /> : <Check size={26} strokeWidth={2.75} />}
           </div>
           <DialogTitle className="dialog-heading">
             {modal === "location" ? "Local da festa" : "Confirmar presença"}
@@ -1077,7 +1270,7 @@ export function InvitationPage() {
           <DialogDescription className="dialog-description">
             {modal === "location"
               ? "Te esperamos para comemorar com a gente!"
-              : "Confirme pelo WhatsApp. Informe quem vai com você."}
+              : "Confirme pelo WhatsApp."}
           </DialogDescription>
 
           {modal === "location" ? (
@@ -1087,9 +1280,16 @@ export function InvitationPage() {
                 <p>
                   <strong>{config.venueName}</strong>
                 </p>
-                <p>{eventDate.day}/{eventDate.month}/{eventDate.year} · {timeLabel}</p>
+                <p>
+                  {eventDate.day}/{eventDate.month}/{eventDate.year} · {timeLabel}
+                </p>
               </div>
-              <a className="dialog-cta" href={config.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                className="dialog-cta"
+                href={config.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Abrir no Google Maps
                 <ArrowUpRight size={16} />
               </a>
@@ -1103,7 +1303,11 @@ export function InvitationPage() {
                   <Calendar size={13} />
                   Google Agenda
                 </a>
-                <button type="button" className="dialog-chip-btn" onClick={() => downloadCalendarIcs(config)}>
+                <button
+                  type="button"
+                  className="dialog-chip-btn"
+                  onClick={() => downloadCalendarIcs(config)}
+                >
                   <Download size={13} />
                   Salvar (.ics)
                 </button>
@@ -1119,6 +1323,7 @@ export function InvitationPage() {
                 <button
                   type="button"
                   className={`rsvp-toggle-btn ${attending ? "is-active" : ""}`}
+                  aria-pressed={attending}
                   onClick={() => setAttending(true)}
                 >
                   Vou comparecer
@@ -1126,6 +1331,7 @@ export function InvitationPage() {
                 <button
                   type="button"
                   className={`rsvp-toggle-btn ${!attending ? "is-active" : ""}`}
+                  aria-pressed={!attending}
                   onClick={() => setAttending(false)}
                 >
                   Não poderei ir
@@ -1146,132 +1352,12 @@ export function InvitationPage() {
                 />
               </div>
 
-              {attending && (
-                <div className="rsvp-counters">
-                  <div className="rsvp-counter-box">
-                    <span className="rsvp-counter-label">Acompanhantes</span>
-                    <div className="rsvp-counter-controls">
-                      <button
-                        type="button"
-                        className="rsvp-step-btn"
-                        aria-label="Diminuir acompanhantes"
-                        disabled={adults <= 0}
-                        onClick={() => {
-                          setAdults((n) => Math.max(0, n - 1));
-                          setCompanionNames((list) => list.slice(0, -1));
-                        }}
-                      >
-                        -
-                      </button>
-                      <span className="rsvp-counter-value">{adults}</span>
-                      <button
-                        type="button"
-                        className="rsvp-step-btn"
-                        aria-label="Aumentar acompanhantes"
-                        disabled={adults >= 10}
-                        onClick={() => {
-                          setAdults((n) => Math.min(10, n + 1));
-                          setCompanionNames((list) => [...list, ""]);
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="rsvp-counter-box">
-                    <span className="rsvp-counter-label">Crianças</span>
-                    <div className="rsvp-counter-controls">
-                      <button
-                        type="button"
-                        className="rsvp-step-btn"
-                        aria-label="Diminuir crianças"
-                        disabled={children <= 0}
-                        onClick={() => {
-                          setChildren((n) => Math.max(0, n - 1));
-                          setChildNames((list) => list.slice(0, -1));
-                        }}
-                      >
-                        -
-                      </button>
-                      <span className="rsvp-counter-value">{children}</span>
-                      <button
-                        type="button"
-                        className="rsvp-step-btn"
-                        aria-label="Aumentar crianças"
-                        disabled={children >= 10}
-                        onClick={() => {
-                          setChildren((n) => Math.min(10, n + 1));
-                          setChildNames((list) => [...list, ""]);
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {attending && companionNames.length > 0 && (
-                <div className="rsvp-names-group">
-                  {companionNames.map((name, idx) => (
-                    <div key={idx} className="rsvp-field">
-                      <label className="rsvp-label" htmlFor={`rsvp-companion-name-${idx}`}>
-                        {companionNames.length > 1
-                          ? `Nome do acompanhante ${idx + 1}`
-                          : "Nome do acompanhante"}
-                      </label>
-                      <input
-                        id={`rsvp-companion-name-${idx}`}
-                        className="rsvp-input"
-                        type="text"
-                        placeholder="Digite o nome do acompanhante (opcional)"
-                        value={name}
-                        onChange={(e) =>
-                          setCompanionNames((list) =>
-                            list.map((v, i) => (i === idx ? e.target.value : v)),
-                          )
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {attending && childNames.length > 0 && (
-                <div className="rsvp-names-group">
-                  {childNames.map((name, idx) => (
-                    <div key={idx} className="rsvp-field">
-                      <label className="rsvp-label" htmlFor={`rsvp-child-name-${idx}`}>
-                        {childNames.length > 1 ? `Nome da criança ${idx + 1}` : "Nome da criança"}
-                      </label>
-                      <input
-                        id={`rsvp-child-name-${idx}`}
-                        className="rsvp-input"
-                        type="text"
-                        placeholder="Digite o nome da criança (opcional)"
-                        value={name}
-                        onChange={(e) =>
-                          setChildNames((list) =>
-                            list.map((v, i) => (i === idx ? e.target.value : v)),
-                          )
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
               <a
                 className="dialog-cta"
                 href={buildWhatsappRsvpUrl({
                   guestName,
                   attending,
-                  adults,
-                  children,
                   siteUrl,
-                  companionNames,
-                  childNames,
                   config,
                 })}
                 target="_blank"
