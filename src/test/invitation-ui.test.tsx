@@ -97,8 +97,10 @@ describe("InvitationPage", () => {
   it("toggles the ambient sound on and off", () => {
     render(<InvitationPage />);
 
-    const toggle = screen.getByRole("button", { name: "Desligar som do convite" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    // Sound starts muted-icon until a gesture actually plays the audio;
+    // jsdom can't play media, so it stays on the "Ligar som" state.
+    const toggle = screen.getByRole("button", { name: "Ligar som do convite" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(toggle);
 

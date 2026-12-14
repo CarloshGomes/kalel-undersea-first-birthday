@@ -283,13 +283,16 @@ const FUNDO_DO_MAR_BITA_SRC = "/audio/fundo-do-mar-bita.mp3";
 /**
  * Plays "Fundo do Mar", do Mundo Bita, when sound is on.
  * Browsers block autoplay with sound, so playback starts on the first
- * gesture (pointer/touch/keydown) or when the guest taps the sound toggle.
- * Returns [isMuted, toggleMuted].
+ * user gesture (pointer/touch/keydown) or when the guest taps the sound
+ * toggle. The envelope overlay is a <button>, so gestures on it (shell
+ * included) also reach these window listeners.
+ * Returns [isPlaying, toggleSound]: muted starts false, but "playing"
+ * only becomes true once playback actually begins.
  */
 function useOceanMelody(): [boolean, () => void] {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const controlsRef = useRef<{ start: () => void; pause: () => void } | null>(null);
   const [muted, setMuted] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   // Keep the latest mute value reachable from the gesture listeners.
   const mutedRef = useRef(muted);
@@ -299,8 +302,18 @@ function useOceanMelody(): [boolean, () => void] {
     const audio = new Audio(FUNDO_DO_MAR_BITA_SRC);
     audio.loop = true;
     audio.preload = "auto";
+    audio.setAttribute("playsinline", "");
     audio.volume = 0.9;
     audioRef.current = audio;
+
+    function handlePlay() {
+      setPlaying(true);
+    }
+    function handlePause() {
+      setPlaying(false);
+    }
+    audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
 
     function playSafely() {
       try {
@@ -316,18 +329,6 @@ function useOceanMelody(): [boolean, () => void] {
       if (audio.paused) playSafely();
     }
 
-    // Expose imperative controls to the toggle handler below.
-    controlsRef.current = {
-      start: tryStart,
-      pause: () => {
-        try {
-          audio.pause();
-        } catch {
-          /* noop */
-        }
-      },
-    };
-
     window.addEventListener("pointerdown", tryStart, { passive: true });
     window.addEventListener("touchstart", tryStart, { passive: true });
     window.addEventListener("keydown", tryStart);
@@ -336,28 +337,45 @@ function useOceanMelody(): [boolean, () => void] {
       window.removeEventListener("pointerdown", tryStart);
       window.removeEventListener("touchstart", tryStart);
       window.removeEventListener("keydown", tryStart);
+      audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener("pause", handlePause);
       try {
         audio.pause();
       } catch {
         /* noop */
       }
+      audio.load();
       audioRef.current = null;
-      controlsRef.current = null;
     };
   }, []);
 
-  function toggleMuted() {
+  function toggleSound() {
     const next = !mutedRef.current;
     mutedRef.current = next;
     setMuted(next);
+    const audio = audioRef.current;
+    if (!audio) return;
     if (next) {
-      controlsRef.current?.pause();
+      try {
+        audio.pause();
+      } catch {
+        /* noop */
+      }
     } else {
-      controlsRef.current?.start();
+      try {
+        const result = audio.play() as unknown as Promise<void> | undefined;
+        result?.catch(() => {
+          mutedRef.current = true;
+          setMuted(true);
+        });
+      } catch {
+        mutedRef.current = true;
+        setMuted(true);
+      }
     }
   }
 
-  return [muted, toggleMuted];
+  return [playing, toggleSound];
 }
 
 function ScaleDisplayText({
@@ -943,7 +961,7 @@ export function InvitationPage() {
   const envelopeTimersRef = useRef<number[]>([]);
   const cardRef = useRef<HTMLElement | null>(null);
 
-  const [soundMuted, toggleSound] = useOceanMelody();
+  const [soundPlaying, toggleSound] = useOceanMelody();
 
   useEffect(() => {
     setSiteUrl(window.location.href);
@@ -1070,10 +1088,10 @@ export function InvitationPage() {
           "sound-toggle" + (envelopeState !== "open" ? " sound-toggle-above-envelope" : "")
         }
         onClick={toggleSound}
-        aria-label={soundMuted ? "Ligar som do convite" : "Desligar som do convite"}
-        aria-pressed={soundMuted}
+        aria-label={soundPlaying ? "Desligar som do convite" : "Ligar som do convite"}
+        aria-pressed={!soundPlaying}
       >
-        {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+        {soundPlaying ? <Volume2 size={17} /> : <VolumeX size={17} />}
       </button>
 
       {invitedParamName && (
